@@ -4229,8 +4229,6 @@ static UIImage *YZSuggestionMark(void) {
     [_shownURL release];
     [_shownTitle release];
     [_shownBanner release];
-    [_geoAlert release];
-    [_notificationAlert release];
     [_notificationText release];
     [_location release];
     [_tabs release];
