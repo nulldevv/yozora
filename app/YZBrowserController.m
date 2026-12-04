@@ -1232,7 +1232,6 @@ static void YZOpenInOtherApp(NSURL *url, BOOL universalOnly, void (^done)(BOOL o
         return;
     }
     [_errorPopup release];
-    [_translateBar release];
     _errorPopup = [[YZErrorPopup alloc] initWithFrame:self.view.bounds];
     _errorPopup.titleText = YZT(@"Ошибка");
     _errorPopup.messageText = text;
@@ -4219,6 +4218,8 @@ static UIImage *YZSuggestionMark(void) {
     [_errorPage release];
     [_banner release];
     [_errorPopup release];
+    _translateBar.delegate = nil;
+    [_translateBar release];
     [_translateCloses release];
     [_debugOverlay release];
     [_suggestionsTable release];
