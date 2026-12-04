@@ -110,7 +110,7 @@ the menu offers to translate the page (`core/yozora_translate.c`, the library `y
 
 ## languages
 
-the interface is available in russian, english and japanese. choose a language in settings under general, each one has a flag in a material shape (the sun for japanese, with the disc at three fifths of the height). the texts are tables keyed by the russian source string in `app/YZStrings.m`, a string a table lacks is shown in russian. until a language is chosen, the app uses the first language of the device if supported, or english otherwise.
+the interface is available in russian, english, japanese and simplified chinese. choose a language in settings under general, each one has a flag in a material shape (the sun for japanese, with the disc at three fifths of the height). the texts are tables keyed by the russian source string in `app/YZStrings.m`, a string a table lacks is shown in russian. until a language is chosen, the app uses the first language of the device if supported, or english otherwise. the chinese system permission descriptions follow the language of ios.
 
 ## error pages
 
@@ -199,4 +199,4 @@ the classic and the flat design keep their own bars. the setting `Hide bars on s
 
 ## voice
 
-a microphone in the address pill (`YZVoiceInput`) shows on a blank page and while the address is typed when the system has a speech recognizer (ios 10 and later: `SFSpeechRecognizer`, looked up at run time, the Speech framework is loaded by path, the armv7 slice has no header for it). a press asks for the permissions the first time (`NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` are in `Info.plist`), listens up to 20 seconds, puts the words in the field while they come and searches the last version. a second press ends the listening. the recognizer takes the language of the app (Russian, English, Japanese). nothing of it ran on a phone yet.
+a microphone in the address pill (`YZVoiceInput`) shows on a blank page and while the address is typed when the system has a speech recognizer (ios 10 and later: `SFSpeechRecognizer`, looked up at run time, the Speech framework is loaded by path, the armv7 slice has no header for it). a press asks for the permissions the first time (`NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` are in `Info.plist`), listens up to 20 seconds, puts the words in the field while they come and searches the last version. a second press ends the listening. the recognizer takes the language of the app (Russian, English, Japanese or simplified Chinese). nothing of it ran on a phone yet.

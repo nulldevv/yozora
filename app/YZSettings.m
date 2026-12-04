@@ -107,6 +107,8 @@ static YZLanguage YZDeviceLanguage(void) {
         return YZLanguageRussian;
     if ([first hasPrefix:@"ja"])
         return YZLanguageJapanese;
+    if ([first hasPrefix:@"zh"])
+        return YZLanguageChinese;
     return YZLanguageEnglish;
 }
 
@@ -115,6 +117,7 @@ static YZLanguage YZDeviceLanguage(void) {
     switch (value) {
     case YZLanguageEnglish: return YZLanguageEnglish;
     case YZLanguageJapanese: return YZLanguageJapanese;
+    case YZLanguageChinese: return YZLanguageChinese;
     default: return YZLanguageRussian;
     }
 }
@@ -337,6 +340,7 @@ static void YZStartWatchingNetwork(void) {
             case YZLanguageRussian: index = yozora_tr_language_find("ru"); break;
             case YZLanguageEnglish: index = yozora_tr_language_find("en"); break;
             case YZLanguageJapanese: index = yozora_tr_language_find("ja"); break;
+            case YZLanguageChinese: index = yozora_tr_language_find("zh-CN"); break;
             }
         }
     }

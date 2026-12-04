@@ -8,7 +8,8 @@
 typedef enum {
     YZLanguageRussian,
     YZLanguageEnglish,
-    YZLanguageJapanese
+    YZLanguageJapanese,
+    YZLanguageChinese
 } YZLanguage;
 
 /* the picture that stands for the app on the start page, the about screen and the error screens */

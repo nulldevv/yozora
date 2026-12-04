@@ -22,6 +22,7 @@ static NSLocale *YZVoiceLocale(void) {
     switch ([YZSettings language]) {
     case YZLanguageEnglish: return [[[NSLocale alloc] initWithLocaleIdentifier:@"en-US"] autorelease];
     case YZLanguageJapanese: return [[[NSLocale alloc] initWithLocaleIdentifier:@"ja-JP"] autorelease];
+    case YZLanguageChinese: return [[[NSLocale alloc] initWithLocaleIdentifier:@"zh-CN"] autorelease];
     default: return [[[NSLocale alloc] initWithLocaleIdentifier:@"ru-RU"] autorelease];
     }
 }

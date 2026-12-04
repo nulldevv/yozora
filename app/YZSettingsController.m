@@ -34,6 +34,7 @@
 #import "YZUpdateUI.h"
 #include "yozora_core.h"
 #import <QuartzCore/QuartzCore.h>
+#include <math.h>
 
 
 typedef enum {
@@ -1145,7 +1146,7 @@ static UIColor *YZHex(unsigned rgb) {
 
 // the options are in YZLanguage order and use their own language names
 static NSArray *YZLanguageNames(void) {
-    return [NSArray arrayWithObjects:@"Русский", @"English", @"日本語", nil];
+    return [NSArray arrayWithObjects:@"Русский", @"English", @"日本語", @"简体中文", nil];
 }
 
 static NSString *YZMascotTitle(YZMascot mascot) {
@@ -1166,13 +1167,38 @@ static UIImage *YZMascotMark(YZMascot mascot, CGFloat side) {
     return mark;
 }
 
+static void YZFlagStar(CGContextRef ctx, CGFloat x, CGFloat y, CGFloat radius, CGFloat angle) {
+    for (int i = 0; i < 10; ++i) {
+        CGFloat r = i % 2 ? radius * 0.382f : radius;
+        CGFloat a = angle + (CGFloat)i * (CGFloat)M_PI / 5;
+        CGPoint point = CGPointMake(x + cosf(a) * r, y + sinf(a) * r);
+        if (i == 0)
+            CGContextMoveToPoint(ctx, point.x, point.y);
+        else
+            CGContextAddLineToPoint(ctx, point.x, point.y);
+    }
+    CGContextClosePath(ctx);
+    CGContextFillPath(ctx);
+}
+
 static UIImage *YZFlagMark(YZLanguage language, CGFloat side) {
     UIBezierPath *shape = nil;
-    // the sun shape for the country of the rising sun, the flower for the union jack, the cookie for the bands
+    // the flag of japan uses the sun shape
     YZShape kind = language == YZLanguageEnglish ? YZShapeFlower : (language == YZLanguageJapanese ? YZShapeSunny : YZShapeCookie);
     YZBeginMark(side, &shape, kind);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
-    if (language == YZLanguageJapanese) {
+    if (language == YZLanguageChinese) {
+        [YZHex(0xDE2910) setFill];
+        CGContextFillRect(ctx, CGRectMake(0, 0, side, side));
+        [YZHex(0xFFDE00) setFill];
+        CGFloat x = side * 0.19f, y = side * 0.27f;
+        YZFlagStar(ctx, x, y, side * 0.11f, -(CGFloat)M_PI / 2);
+        const CGFloat stars[4][2] = { {0.39f, 0.10f}, {0.47f, 0.20f}, {0.47f, 0.34f}, {0.39f, 0.44f} };
+        for (int i = 0; i < 4; ++i) {
+            CGFloat sx = side * stars[i][0], sy = side * stars[i][1];
+            YZFlagStar(ctx, sx, sy, side * 0.037f, atan2f(y - sy, x - sx));
+        }
+    } else if (language == YZLanguageJapanese) {
         // the disc is three fifths of the height, as the flag is made, and a little lighter at the top left
         [[UIColor whiteColor] setFill];
         CGContextFillRect(ctx, CGRectMake(0, 0, side, side));
@@ -2066,7 +2092,7 @@ static NSArray *YZEngineLogos(void) {
         choice.titles = YZLanguageNames();
         choice.details = nil;
         choice.pictures = [NSArray arrayWithObjects:YZFlagMark(YZLanguageRussian, 40), YZFlagMark(YZLanguageEnglish, 40),
-                           YZFlagMark(YZLanguageJapanese, 40), nil];
+                           YZFlagMark(YZLanguageJapanese, 40), YZFlagMark(YZLanguageChinese, 40), nil];
         choice.tints = nil;
         choice.bareMarks = YES;
         choice.selected = [YZSettings language];

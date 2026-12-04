@@ -247,6 +247,10 @@ from = "app/Info.plist"
 to = "Info.plist"
 
 [[ipa.ipa-armv7.file]]
+from = "app/zh-Hans.lproj/InfoPlist.strings"
+to = "zh-Hans.lproj/InfoPlist.strings"
+
+[[ipa.ipa-armv7.file]]
 from = "app/ca-bundle.crt"
 to = "ca-bundle.crt"
 
@@ -995,6 +999,10 @@ mode = "755"
 [[ipa.ipa-arm64.file]]
 from = "app/Info.plist"
 to = "Info.plist"
+
+[[ipa.ipa-arm64.file]]
+from = "app/zh-Hans.lproj/InfoPlist.strings"
+to = "zh-Hans.lproj/InfoPlist.strings"
 
 [[ipa.ipa-arm64.file]]
 from = "app/ca-bundle.crt"
@@ -1747,6 +1755,10 @@ from = "app/Info.plist"
 to = "Info.plist"
 
 [[ipa.ipa.file]]
+from = "app/zh-Hans.lproj/InfoPlist.strings"
+to = "zh-Hans.lproj/InfoPlist.strings"
+
+[[ipa.ipa.file]]
 from = "app/ca-bundle.crt"
 to = "ca-bundle.crt"
 
@@ -2483,6 +2495,10 @@ from = "app/launch/LaunchImage-Portrait-834x1194@2x.png"
 to = "LaunchImage-Portrait-834x1194@2x.png"
 
 # host tests: `meow test` builds and runs them, the c ones under asan and ubsan
+
+[test.chinese-strings]
+run = ["python3", "-B", "tests/test_chinese_strings.py"]
+inputs = ["app/*.m", "app/zh-Hans.lproj/InfoPlist.strings", "meow.toml", "tests/test_chinese_strings.py"]
 
 [test.japanese-font]
 run = ["python3", "-B", "tests/test_japanese_font.py"]
