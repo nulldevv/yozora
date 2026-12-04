@@ -13,6 +13,7 @@
 #import "YZStrings.h"
 #import "YZTheme.h"
 #include <sys/stat.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
 #include "yozora_core.h"
@@ -312,9 +313,12 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context) {
 static void YZUseWritableHome(void) {
     const char *home = [NSHomeDirectory() fileSystemRepresentation];
     char probe[1024];
-    if (snprintf(probe, sizeof probe, "%s/Library/.yozora-write-probe", home) >= (int)sizeof probe)
+    if (!home)
         return;
-    if (mkdir(probe, 0700) == 0) {
+    int length = snprintf(probe, sizeof probe, "%s/Library/.yozora-write-probe.XXXXXX", home);
+    if (length < 0 || length >= (int)sizeof probe)
+        return;
+    if (mkdtemp(probe)) {
         rmdir(probe);
         return;
     }
