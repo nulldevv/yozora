@@ -101,6 +101,10 @@ function(yozora_add_core)
     set(YozoraCore_FRAMEWORKS WebCore JavaScriptCore PAL WTF bmalloc)
     _WEBKIT_TARGET_LINK_FRAMEWORK(YozoraCore)
     target_link_libraries(YozoraCore PUBLIC ${YozoraCore_PRIVATE_LIBRARIES})
+    if (NOT APPLE)
+        # WebCore calls the DNS configuration in YozoraCore, which GNU ld otherwise passes before that reference
+        target_link_libraries(YozoraCore INTERFACE "$<TARGET_FILE:YozoraCore>")
+    endif ()
     if (APPLE AND ENABLE_WEB_AUDIO)
         # AudioOutputDarwin.cpp plays through an AudioQueue and AudioDecodeDarwin.cpp reads files with
         # ExtAudioFile, every executable that links the core needs them
