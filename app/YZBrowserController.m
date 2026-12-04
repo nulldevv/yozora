@@ -1958,9 +1958,7 @@ static const CGFloat YZTabStripHeight = 44;
         // the floating bar shows the mark of the search engine on a blank page, small, in place of the glass
         _securityView.contentMode = UIViewContentModeCenter;
         if (blank && [YZTheme isFloatingBar] && ![YZSettings incognito]) {
-            NSArray *logos = [NSArray arrayWithObjects:@"google", @"duckduckgo", @"yandex", nil];
-            NSUInteger engine = (NSUInteger)[YZSettings searchEngine];
-            UIImage *mark = engine < [logos count] ? [YZTheme logoNamed:[logos objectAtIndex:engine]] : nil;
+            UIImage *mark = [YZTheme logoNamed:[YZSettings searchEngineLogoName:[YZSettings searchEngine]]];
             if (mark) {
                 _securityView.image = mark;
                 _securityView.contentMode = UIViewContentModeScaleAspectFit;

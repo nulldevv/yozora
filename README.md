@@ -50,7 +50,7 @@ see [docs/webgl.md](docs/webgl.md), [docs/webassembly.md](docs/webassembly.md), 
 - downloads with pause, resume, a wave progress bar, and system notifications when a file is done
 - reader mode (Readability) and pages saved whole with their pictures and styles, shown again without the network, see [docs/pages.md](docs/pages.md)
 - user scripts in the Tampermonkey format (`.user.js`, `@match`, `GM_getValue`, `GM_setValue`, `GM_addStyle` and more), installed from a link or the clipboard, see [docs/userscripts.md](docs/userscripts.md)
-- translation of pages, language, theme, text size, search engines (google, duckduckgo, duckduckgo lite, yandex)
+- translation of pages, language, theme, text size, search engines (google, duckduckgo, duckduckgo lite, yandex, bing and bing china)
 - updates: every launch the app asks GitHub for the latest release and, when it is newer, shows a card with the sticker, the versions and the notes. settings > Update has the same with the installed and the newest version and the changelog. a phone with AppSync installs it from the app, any other is sent to the release page, see [docs/updates.md](docs/updates.md)
 
 see [docs/ui.md](docs/ui.md), [docs/tabs.md](docs/tabs.md), [docs/incognito.md](docs/incognito.md), [docs/signin.md](docs/signin.md), [docs/downloads.md](docs/downloads.md).

@@ -77,6 +77,7 @@ enum { YZHomePartLogo, YZHomePartName, YZHomePartSearch, YZHomePartRecent };
 + (void)setTheme:(YZThemeKind)theme;
 + (yozora_search_engine)searchEngine;
 + (void)setSearchEngine:(yozora_search_engine)core;
++ (NSString *)searchEngineLogoName:(yozora_search_engine)engine;
 + (BOOL)blockTrackers;
 + (void)setBlockTrackers:(BOOL)enabled;
 /* tiles of the page are drawn at one pixel for each point, which is faster and softer */

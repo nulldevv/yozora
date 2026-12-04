@@ -236,7 +236,7 @@ static UIImage *YZBundledSiteIcon(NSString *host) {
     if (!names)
         names = [[NSDictionary alloc] initWithObjectsAndKeys:
                  @"google", @"google.com", @"google", @"google.ru", @"gmail", @"mail.google.com", @"gmail", @"gmail.com",
-                 @"duckduckgo", @"duckduckgo.com", @"yandex", @"yandex.ru", @"yandex", @"ya.ru", @"yandex", @"yandex.com",
+                 @"duckduckgo", @"duckduckgo.com", @"yandex", @"yandex.ru", @"yandex", @"ya.ru", @"yandex", @"yandex.com", @"bing", @"bing.com",
                  @"youtube", @"youtube.com", @"youtube", @"youtu.be", @"telegram", @"telegram.org", @"telegram", @"t.me", @"telegram", @"telegram.me",
                  @"facebook", @"facebook.com", @"facebook", @"fb.com", @"instagram", @"instagram.com",
                  @"vk", @"vk.com", @"vk", @"vk.ru", @"x", @"x.com", @"x", @"twitter.com", @"wikipedia", @"wikipedia.org",

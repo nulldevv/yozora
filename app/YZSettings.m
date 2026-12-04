@@ -213,9 +213,26 @@ static NSInteger YZDesignCurrent = -1;
 
 + (yozora_search_engine)searchEngine {
     NSInteger value = [self integerForKey:AKSearchEngineKey defaultValue:YOZORA_SEARCH_GOOGLE];
-    return value == YOZORA_SEARCH_DUCKDUCKGO || value == YOZORA_SEARCH_YANDEX || value == YOZORA_SEARCH_DUCKDUCKGO_LITE ? (yozora_search_engine)value : YOZORA_SEARCH_GOOGLE;
+    switch (value) {
+    case YOZORA_SEARCH_DUCKDUCKGO:
+    case YOZORA_SEARCH_DUCKDUCKGO_LITE:
+    case YOZORA_SEARCH_YANDEX:
+    case YOZORA_SEARCH_BING:
+    case YOZORA_SEARCH_BING_CHINA: return (yozora_search_engine)value;
+    default: return YOZORA_SEARCH_GOOGLE;
+    }
 }
 + (void)setSearchEngine:(yozora_search_engine)core { [self storeInteger:core forKey:AKSearchEngineKey]; }
++ (NSString *)searchEngineLogoName:(yozora_search_engine)engine {
+    switch (engine) {
+    case YOZORA_SEARCH_DUCKDUCKGO:
+    case YOZORA_SEARCH_DUCKDUCKGO_LITE: return @"duckduckgo";
+    case YOZORA_SEARCH_YANDEX: return @"yandex";
+    case YOZORA_SEARCH_BING:
+    case YOZORA_SEARCH_BING_CHINA: return @"bing";
+    default: return @"google";
+    }
+}
 
 // blocking is on until the user turns it off, a missing key is not an off switch
 + (BOOL)blockTrackers { return [self boolForKey:YZBlockTrackersKey defaultValue:YES]; }

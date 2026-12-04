@@ -627,6 +627,10 @@ from = "app/icons/ui/yz-logo-duckduckgo.png"
 to = "yz-logo-duckduckgo.png"
 
 [[ipa.ipa-armv7.file]]
+from = "app/icons/ui/yz-logo-bing.png"
+to = "yz-logo-bing.png"
+
+[[ipa.ipa-armv7.file]]
 from = "app/icons/ui/yz-logo-google.png"
 to = "yz-logo-google.png"
 
@@ -1373,6 +1377,10 @@ from = "app/icons/ui/yz-logo-duckduckgo.png"
 to = "yz-logo-duckduckgo.png"
 
 [[ipa.ipa-arm64.file]]
+from = "app/icons/ui/yz-logo-bing.png"
+to = "yz-logo-bing.png"
+
+[[ipa.ipa-arm64.file]]
 from = "app/icons/ui/yz-logo-google.png"
 to = "yz-logo-google.png"
 
@@ -2117,6 +2125,10 @@ to = "yz-lock.png"
 [[ipa.ipa.file]]
 from = "app/icons/ui/yz-logo-duckduckgo.png"
 to = "yz-logo-duckduckgo.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/ui/yz-logo-bing.png"
+to = "yz-logo-bing.png"
 
 [[ipa.ipa.file]]
 from = "app/icons/ui/yz-logo-google.png"

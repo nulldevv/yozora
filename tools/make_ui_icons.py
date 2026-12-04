@@ -2,7 +2,7 @@
 """writes the 96 pixel alpha masks of app/icons/ui from the svg files of tools/material-symbols
 
 usage: make_ui_icons.py [SVG_DIRECTORY [OUTPUT_DIRECTORY]]
-the colored marks of the search engines come from the png files of the logos directory beside SVG_DIRECTORY. needs rsvg-convert and pillow. every glyph is drawn black on a transparent ground, the app tints the alpha channel with the color of the theme
+the colored marks of the search engines come from png and svg files of the logos directory beside SVG_DIRECTORY. needs rsvg-convert and pillow. every glyph is drawn black on a transparent ground, the app tints the alpha channel with the color of the theme
 """
 import os
 import subprocess
@@ -32,6 +32,8 @@ def main():
     for name in sorted(name[:-4] for name in os.listdir(logos) if name.endswith(".png")):
         mark = Image.open(os.path.join(logos, name + ".png")).convert("RGBA")
         mark.resize((PIXELS, PIXELS), Image.LANCZOS).save(os.path.join(output, "yz-logo-" + name + ".png"), optimize=True)
+    for name in sorted(name[:-4] for name in os.listdir(logos) if name.endswith(".svg")):
+        subprocess.run(["rsvg-convert", "-w", str(PIXELS), "-h", str(PIXELS), "-o", os.path.join(output, "yz-logo-" + name + ".png"), os.path.join(logos, name + ".svg")], check=True)
 
 if __name__ == "__main__":
     main()

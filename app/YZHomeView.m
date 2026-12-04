@@ -779,9 +779,7 @@ static BOOL YZPhotoEdgeColors(UIImage *picture, CGSize view, UIColor **top, UICo
     _searchBar.layer.cornerRadius = [YZTheme isClassic] ? 10 : [YZTheme isFlat] ? 10 : barHeight / 2;
     _searchBar.layer.shadowOpacity = [YZTheme isFloatingBar] ? ([YZTheme isDark] ? 0.5f : 0.12f) : 0;
     _searchBar.layer.shadowPath = [[UIBezierPath bezierPathWithRoundedRect:_searchBar.bounds cornerRadius:_searchBar.layer.cornerRadius] CGPath];
-    NSArray *logos = [NSArray arrayWithObjects:@"google", @"duckduckgo", @"yandex", nil];
-    NSUInteger engine = (NSUInteger)[YZSettings searchEngine];
-    UIImage *mark = engine < [logos count] ? [YZTheme logoNamed:[logos objectAtIndex:engine]] : nil;
+    UIImage *mark = [YZTheme logoNamed:[YZSettings searchEngineLogoName:[YZSettings searchEngine]]];
     _searchMark.image = mark ? mark : [YZTheme icon:YZIconSearch size:24 color:[YZTheme fieldHintColor]];
     _searchHint.font = [YZTheme systemFontOfSize:16];
     _searchHint.textColor = [YZTheme fieldHintColor];

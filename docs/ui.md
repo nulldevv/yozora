@@ -50,6 +50,10 @@ fingers drawn together over a page that is not enlarged zoom the layout out inst
 
 choose Full screen from the browser menu while a page is open. the address field, toolbar, tabs and status bar hide. the close button at the bottom right restores the bars. the page and the button follow the safe area and the keyboard when the device rotates.
 
+## search engines
+
+settings > general > search engine offers Google, DuckDuckGo, Yandex, DuckDuckGo Lite, Bing and Bing China. Bing uses `www.bing.com` and Bing China uses `cn.bing.com`, which can redirect to the Bing home page outside China.
+
 ## user agent
 
 settings > Privacy and security > User agent picks what the browser sends as its user agent and what pages read from `navigator.userAgent`: the one of the port (iphone safari 18 with `Yozora/1`), Safari on an iPad or a Mac, Chrome on Windows or Android, Firefox on Windows, or a text typed by hand. the texts are in `core/yozora_useragent.c`, the version numbers in them are fixed strings and do not follow the browsers.

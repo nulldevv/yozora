@@ -1258,12 +1258,13 @@ static UIImage *YZThemeMark(YZThemeKind kind, UIColor *accent, CGFloat side) {
 
 // the address each engine answers at, under its name
 static NSArray *YZEngineAddresses(void) {
-    return [NSArray arrayWithObjects:@"https://www.google.com", @"https://duckduckgo.com", @"https://yandex.ru", @"https://lite.duckduckgo.com", nil];
+    return [NSArray arrayWithObjects:@"https://www.google.com", @"https://duckduckgo.com", @"https://yandex.ru",
+            @"https://lite.duckduckgo.com", @"https://www.bing.com", @"https://cn.bing.com", nil];
 }
 
 // the color of each brand, which tints the chosen engine's plate
 static NSArray *YZEngineTints(void) {
-    return [NSArray arrayWithObjects:YZHex(0x4285f4), YZHex(0xde5833), YZHex(0xfc3f1d), YZHex(0xde5833), nil];
+    return [NSArray arrayWithObjects:YZHex(0x4285f4), YZHex(0xde5833), YZHex(0xfc3f1d), YZHex(0xde5833), YZHex(0x00809d), YZHex(0x00809d), nil];
 }
 
 @implementation YZSettingsController
@@ -1612,12 +1613,12 @@ static NSInteger YZUserAgentChoice(void) {
     return preset >= 0 ? preset : YOZORA_USER_AGENT_PRESET_COUNT;
 }
 
-static NSArray *YZEngineNames(void) { return [NSArray arrayWithObjects:@"Google", @"DuckDuckGo", YZT(@"Яндекс"), @"DuckDuckGo Lite", nil]; }
+static NSArray *YZEngineNames(void) { return [NSArray arrayWithObjects:@"Google", @"DuckDuckGo", YZT(@"Яндекс"), @"DuckDuckGo Lite", @"Bing", YZT(@"Bing (Китай)"), nil]; }
 // a mark missing from the bundle is an NSNull, arrayWithObjects: would stop at a nil and shorten the list
 static NSArray *YZEngineLogos(void) {
     NSMutableArray *marks = [NSMutableArray array];
-    for (NSString *name in [NSArray arrayWithObjects:@"google", @"duckduckgo", @"yandex", @"duckduckgo", nil]) {
-        UIImage *mark = [YZTheme logoNamed:name];
+    for (int engine = YOZORA_SEARCH_GOOGLE; engine <= YOZORA_SEARCH_BING_CHINA; ++engine) {
+        UIImage *mark = [YZTheme logoNamed:[YZSettings searchEngineLogoName:(yozora_search_engine)engine]];
         [marks addObject:mark ? (id)mark : (id)[NSNull null]];
     }
     return marks;

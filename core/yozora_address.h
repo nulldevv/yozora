@@ -11,8 +11,10 @@ typedef enum {
     YOZORA_SEARCH_GOOGLE,
     YOZORA_SEARCH_DUCKDUCKGO,
     YOZORA_SEARCH_YANDEX,
-    /* appended last: the stored value of an engine is its number */
-    YOZORA_SEARCH_DUCKDUCKGO_LITE
+    /* append new engines so their stored numbers stay the same */
+    YOZORA_SEARCH_DUCKDUCKGO_LITE,
+    YOZORA_SEARCH_BING,
+    YOZORA_SEARCH_BING_CHINA
 } yozora_search_engine;
 
 typedef enum {

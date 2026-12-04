@@ -150,6 +150,20 @@ int main(void) {
     assert(yozora_address_resolve("a&b", YOZORA_SEARCH_DUCKDUCKGO_LITE, out, sizeof out) == YOZORA_ADDRESS_SEARCH);
     assert(strcmp(out, "https://lite.duckduckgo.com/lite/?q=a%26b") == 0);
     assert(yozora_address_resolve("example.com", YOZORA_SEARCH_DUCKDUCKGO_LITE, out, sizeof out) == YOZORA_ADDRESS_URL);
+    assert(YOZORA_SEARCH_GOOGLE == 0 && YOZORA_SEARCH_DUCKDUCKGO == 1 && YOZORA_SEARCH_YANDEX == 2);
+    assert(YOZORA_SEARCH_DUCKDUCKGO_LITE == 3 && YOZORA_SEARCH_BING == 4 && YOZORA_SEARCH_BING_CHINA == 5);
+    assert(yozora_address_resolve("北京 & tea", YOZORA_SEARCH_BING, out, sizeof out) == YOZORA_ADDRESS_SEARCH);
+    assert(!strcmp(out, "https://www.bing.com/search?q=%E5%8C%97%E4%BA%AC+%26+tea"));
+    assert(yozora_address_resolve("北京 & tea", YOZORA_SEARCH_BING_CHINA, out, sizeof out) == YOZORA_ADDRESS_SEARCH);
+    assert(!strcmp(out, "https://cn.bing.com/search?q=%E5%8C%97%E4%BA%AC+%26+tea"));
+    {
+        size_t length = strlen("https://www.bing.com/search?q=hello");
+        assert(yozora_address_resolve("hello", YOZORA_SEARCH_BING, out, length + 1) == YOZORA_ADDRESS_SEARCH);
+        assert(!strcmp(out, "https://www.bing.com/search?q=hello"));
+        assert(yozora_address_resolve("hello", YOZORA_SEARCH_BING, out, length) == YOZORA_ADDRESS_INVALID);
+    }
+    assert(yozora_address_resolve("example.com", YOZORA_SEARCH_BING, out, sizeof out) == YOZORA_ADDRESS_URL);
+    assert(!strcmp(out, "https://example.com"));
     assert(yozora_address_resolve("привет мир", YOZORA_SEARCH_YANDEX, out, sizeof out) == YOZORA_ADDRESS_SEARCH);
     assert(!strcmp(out, "https://yandex.ru/search/?text=%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82+%D0%BC%D0%B8%D1%80"));
     assert(yozora_address_resolve("a&b", YOZORA_SEARCH_DUCKDUCKGO, out, sizeof out) == YOZORA_ADDRESS_SEARCH);
