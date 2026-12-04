@@ -144,6 +144,7 @@ static UIImage *YZThumbnailFromView(UIView *view) {
 @interface YZBrowserController ()
 - (YZTab *)currentTab;
 - (void)layoutChrome;
+- (void)setBrowserFullscreen:(BOOL)fullscreen;
 - (void)installEdgeSwipes;
 - (void)trackEdgeColorAtTime:(CFTimeInterval)now;
 - (void)setEdgeColor:(UIColor *)top bottom:(UIColor *)bottom;
@@ -1602,6 +1603,36 @@ static const CGFloat YZTabStripHeight = 44;
     return insets;
 }
 
+- (BOOL)prefersStatusBarHidden {
+    return _fullscreen;
+}
+
+- (void)exitBrowserFullscreen {
+    [self setBrowserFullscreen:NO];
+}
+
+- (void)setBrowserFullscreen:(BOOL)fullscreen {
+    if (_fullscreen == fullscreen)
+        return;
+    if (fullscreen)
+        [self closeFindBar];
+    _fullscreen = fullscreen;
+    if (fullscreen && !_fullscreenExit) {
+        _fullscreenExit = [[YZStateButton alloc] initWithFrame:CGRectZero];
+        _fullscreenExit.layer.cornerRadius = 22;
+        [_fullscreenExit addTarget:self action:@selector(exitBrowserFullscreen) forControlEvents:UIControlEventTouchUpInside];
+        [self.view addSubview:_fullscreenExit];
+    }
+    SEL update = NSSelectorFromString(@"setNeedsStatusBarAppearanceUpdate");
+    if ([self respondsToSelector:update])
+        [self performSelector:update];
+    else
+        [[UIApplication sharedApplication] setStatusBarHidden:fullscreen withAnimation:UIStatusBarAnimationNone];
+    if (fullscreen)
+        [self.view bringSubviewToFront:_fullscreenExit];
+    [self layoutChrome];
+}
+
 - (void)layoutChrome {
     CGRect bounds = self.view.bounds;
     CGFloat width = bounds.size.width, height = bounds.size.height, bar = [self barHeight];
@@ -1631,7 +1662,7 @@ static const CGFloat YZTabStripHeight = 44;
     _home.groundView.frame = bounds;
     [_home groundResized];
     // the page ends above the home indicator in the top layout
-    BOOL footShown = !_barsOverHome && atTop && ![YZTheme isClassic] && _edgeBottomColor && bottom > 0 && _keyboardHeight <= 0 && !_editing;
+    BOOL footShown = !_fullscreen && !_barsOverHome && atTop && ![YZTheme isClassic] && _edgeBottomColor && bottom > 0 && _keyboardHeight <= 0 && !_editing;
     if (footShown && !_footStrip) {
         _footStrip = [[UIView alloc] initWithFrame:CGRectZero];
         _footStrip.userInteractionEnabled = NO;
@@ -1659,7 +1690,8 @@ static const CGFloat YZTabStripHeight = 44;
         if (piece.superview != addressHost)
             [addressHost addSubview:piece];
     }
-    _bottomBar.hidden = wide || atTop;
+    _topBar.hidden = _fullscreen;
+    _bottomBar.hidden = _fullscreen || wide || atTop;
     // the address field is the search bar of Material 3: a pill that leaves room for the cancel button while it is edited
     CGFloat cancelWidth = _editing ? 80 : 0;
     CGFloat fieldHeight = [YZTheme isFlat] ? MIN(bar - 14, (CGFloat)30) : [YZTheme isFloatingBar] ? bar - 10 : bar - 16;
@@ -1744,6 +1776,17 @@ static const CGFloat YZTabStripHeight = 44;
     CGFloat covered = (_pageEditing || [self findBarOpen]) ? MAX(reserved, _keyboardHeight) : reserved;
     // with the address bar gone the page starts under the status strip, which stays
     CGFloat pageTop = atBottom ? top : ((_pageReservesTop || wide) ? toolTop + bar : top);
+    if (_fullscreen) {
+        pageTop = top;
+        covered = MAX(bottom, _pageEditing ? _keyboardHeight : 0);
+    }
+    _fullscreenExit.hidden = !_fullscreen;
+    if (_fullscreen) {
+        _fullscreenExit.frame = CGRectMake(MAX(insets.left, width - insets.right - 52), MAX(top, height - covered - 52), 44, 44);
+        _fullscreenExit.backgroundColor = [YZTheme cardColor];
+        [_fullscreenExit setImage:[YZTheme icon:YZIconClose size:22 color:[YZTheme textColor]] forState:UIControlStateNormal];
+        _fullscreenExit.accessibilityLabel = YZT(@"Выйти из полноэкранного режима");
+    }
     // the page stands between the notch insets, the bars keep the full width
     CGRect page = CGRectMake(insets.left, pageTop, MAX((CGFloat)0, inner), MAX((CGFloat)0, height - pageTop - covered));
     _home.frame = page;
@@ -2959,6 +3002,8 @@ static UIColor *YZColorFromCSS(NSString *text) {
         add(YZMenuCopyAddress, YZT(@"Скопировать адрес"), YZIconCopy);
         if ([self canShare])
             add(YZMenuShare, YZT(@"Поделиться"), YZIconShare);
+        if (!_popupMode)
+            add(YZMenuFullscreen, YZT(@"На весь экран"), YZIconTabs);
         add(YZMenuFindInPage, YZT(@"Найти на странице"), YZIconSearch);
         add(YZMenuTranslate, YZT(@"Перевести страницу"), YZIconTranslate);
         add(YZMenuReader, YZT(@"Режим чтения"), YZIconFont);
@@ -3176,6 +3221,9 @@ static size_t YZSnapshotBudget(void) {
         break;
     case YZMenuBookmarkPage:
         [self starPressed];
+        break;
+    case YZMenuFullscreen:
+        [self setBrowserFullscreen:YES];
         break;
     case YZMenuFindInPage:
         [self showFindBar];
@@ -4164,6 +4212,7 @@ static UIImage *YZSuggestionMark(void) {
     _findBar.delegate = nil;
     [_findBar release];
     [_downloadLine release];
+    [_fullscreenExit release];
     [_watchedDownloads release];
     _tabStrip.delegate = nil;
     [_tabStrip release];

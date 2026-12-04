@@ -46,6 +46,10 @@ two fingers enlarge the picture of the page the way safari does, the layout keep
 
 fingers drawn together over a page that is not enlarged zoom the layout out instead (`yozora_core_set_page_zoom`, down to 25 percent, applied when the pinch ends): a page wider than the view, such as a fixed 800 point page with no viewport tag (Speedometer 2.0), shows whole and the row under the fingers stays under them. spreading over a layout that was shrunk brings it back up to 100 percent first, the picture is enlarged only from there. the layout zoom belongs to the site like the one a viewport tag sets: another site starts at 100 percent.
 
+## full screen
+
+choose Full screen from the browser menu while a page is open. the address field, toolbar, tabs and status bar hide. the close button at the bottom right restores the bars. the page and the button follow the safe area and the keyboard when the device rotates.
+
 ## user agent
 
 settings > Privacy and security > User agent picks what the browser sends as its user agent and what pages read from `navigator.userAgent`: the one of the port (iphone safari 18 with `Yozora/1`), Safari on an iPad or a Mac, Chrome on Windows or Android, Firefox on Windows, or a text typed by hand. the texts are in `core/yozora_useragent.c`, the version numbers in them are fixed strings and do not follow the browsers.

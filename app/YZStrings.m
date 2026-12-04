@@ -6,6 +6,8 @@ static NSDictionary *YZEnglish(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"Full screen", @"На весь экран",
+        @"Exit full screen", @"Выйти из полноэкранного режима",
         @"Could not open the file", @"Не удалось открыть файл",
         @"The system could not open the file", @"Система не смогла открыть файл",
         @"Mobile data only", @"Только на мобильной сети",
@@ -562,6 +564,8 @@ static NSDictionary *YZJapanese(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"全画面表示", @"На весь экран",
+        @"全画面表示を終了", @"Выйти из полноэкранного режима",
         @"ファイルを開けませんでした", @"Не удалось открыть файл",
         @"システムがファイルを開けませんでした", @"Система не смогла открыть файл",
         @"モバイル通信のみ", @"Только на мобильной сети",

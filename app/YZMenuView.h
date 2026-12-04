@@ -15,7 +15,8 @@ typedef enum {
     YZMenuBookmarkPage,
     YZMenuReader,
     YZMenuSavePage,
-    YZMenuSavedPages
+    YZMenuSavedPages,
+    YZMenuFullscreen
 } YZMenuItem;
 
 @protocol YZMenuViewDelegate;

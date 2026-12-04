@@ -146,6 +146,8 @@
     NSString *_tabStripSignature;
     NSMutableSet *_watchedDownloads;
     CFTimeInterval _downloadsPolled;
+    UIButton *_fullscreenExit;
+    BOOL _fullscreen;
     UITableView *_suggestionsTable;
     YZTabsView *_tabsView;
     YZMenuView *_menu;
