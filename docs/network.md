@@ -32,6 +32,8 @@ responses up to 4 MB go to `Library/Caches/Yozora`, 64 MB, keyed by address. a p
 
 a 401 with basic or digest asks for a name and a password, kept for the run per origin and realm, cleared with the site data. only the page itself asks.
 
+a link or form that names a new window opens it over the page when the person tapped it, so a sign-in window can answer its opener. ordinary `target=_blank` links stay in the tab; a window requested without a user gesture is refused.
+
 ## downloads
 
 a response that no viewer shows, or that the server marks as an attachment, is saved by its own curl request with the cookies of the page, three at a time. see [downloads](downloads.md).

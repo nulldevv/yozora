@@ -2150,6 +2150,8 @@ static const CGFloat YZTabStripHeight = 44;
             [self showBanner:YZT(@"Всплывающее окно заблокировано")];
         } else {
             _popupController = [[YZBrowserController alloc] init];
+            // ios 13 can dismiss a sheet with a swipe without taking the popup through closePopup
+            _popupController.modalPresentationStyle = UIModalPresentationFullScreen;
             _popupController->_initialPopupCore = popup;
             _popupController->_popupMode = YES;
             _popupController->_popupOwner = self;

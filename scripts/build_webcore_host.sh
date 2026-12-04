@@ -118,6 +118,7 @@ if [[ "${yozora_mode}" == core ]]; then
     python3 -B "${yozora_root}/tests/test_core_lifecycle.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_apis.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_input.py" "${yozora_build}/bin/yozora-render"
+    python3 -B "${yozora_root}/tests/test_core_popup.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_touch.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_longpress.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_webaudio.py" "${yozora_build}/bin/yozora-render"

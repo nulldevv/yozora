@@ -52,6 +52,7 @@
 #include "FrameLoadRequest.h"
 #include "FrameLoader.h"
 #include "FrameLoaderTypes.h"
+#include "WindowFeatures.h"
 #include "FrameTree.h"
 #include "ExceptionOr.h"
 #include "HTMLFrameOwnerElement.h"
@@ -259,13 +260,15 @@ public:
 class YozoraChromeClient final : public EmptyChromeClient {
 public:
     explicit YozoraChromeClient(yozora_core& core) : m_core(core) { }
-    RefPtr<Page> createWindow(LocalFrame& frame, const String&, const WindowFeatures&, const NavigationAction& action) final
+    RefPtr<Page> createWindow(LocalFrame& frame, const String& name, const WindowFeatures& features, const NavigationAction& action) final
     {
         if (!action.processingUserGesture()) {
             yozora_core_message(m_core, "Всплывающее окно заблокировано");
             return nullptr;
         }
-        auto* child = core_create_popup(m_core, frame);
+        auto* child = core_create_popup(m_core, frame, !features.wantsNoOpener());
+        if (child && !features.wantsNoOpener() && !name.isEmpty())
+            child->page->localMainFrame()->tree().setSpecifiedName(AtomString(name));
         return child ? child->page : nullptr;
     }
     void closeWindow() final
@@ -384,6 +387,13 @@ public:
         : EmptyFrameLoaderClient(loader), m_frame(frame), m_core(core) { }
     bool hasWebView() const final { return true; }
     bool isEmptyFrameLoaderClient() const final { return false; }
+    LocalFrame* dispatchCreatePage(const NavigationAction& action, NewFrameOpenerPolicy openerPolicy, const String&) final
+    {
+        if (!action.processingUserGesture())
+            return nullptr;
+        auto* child = core_create_popup(m_core, m_frame, openerPolicy == NewFrameOpenerPolicy::Allow);
+        return child ? child->page->localMainFrame() : nullptr;
+    }
     // a fresh page global: this slice's JavaScriptCore may have no WebAssembly object, then it gets the one of core/wasm, other worlds (the
     // translator) do not. the user scripts that fit the address run in the main frame right after, before any script of the page
     void dispatchDidClearWindowObjectInWorld(DOMWrapperWorld& world) final
@@ -455,15 +465,19 @@ public:
             yozora_core_message(m_core, "Этот тип документа пока не поддерживается");
         decision(supported ? PolicyAction::Use : PolicyAction::Ignore);
     }
-    // one view per tab: a link with a target opens here, a script that opens a window without a tap is a
-    // popup and is dropped
-    void dispatchDecidePolicyForNewWindowAction(const NavigationAction& action, const ResourceRequest& request, FormState*, const String&, std::optional<HitTestResult>&&, FramePolicyFunction&& decision) final
+    // a named window keeps its opener for sign-in flows; ordinary target=_blank links stay in the tab
+    void dispatchDecidePolicyForNewWindowAction(const NavigationAction& action, const ResourceRequest& request, FormState*, const String& frameName, std::optional<HitTestResult>&&, FramePolicyFunction&& decision) final
     {
-        decision(PolicyAction::Ignore);
         if (!action.processingUserGesture()) {
+            decision(PolicyAction::Ignore);
             yozora_core_message(m_core, "Всплывающее окно заблокировано");
             return;
         }
+        if (!frameName.isEmpty() && !frameName.startsWith('_')) {
+            decision(PolicyAction::Use);
+            return;
+        }
+        decision(PolicyAction::Ignore);
         FrameLoadRequest load(m_frame, ResourceRequest(request));
         load.setIsRequestFromClientOrUserInput();
         m_frame.loader().load(WTF::move(load));

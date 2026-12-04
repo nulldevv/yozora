@@ -538,7 +538,7 @@ extern "C" void yozora_core_set_roots(const char* roots)
     });
 }
 
-yozora_core* core_create_popup(yozora_core& opener, LocalFrame& frame)
+yozora_core* core_create_popup(yozora_core& opener, LocalFrame& frame, bool keep_opener)
 {
     pthread_mutex_lock(&opener.lock);
     bool pending = opener.shared.popup != nullptr;
@@ -554,9 +554,13 @@ yozora_core* core_create_popup(yozora_core& opener, LocalFrame& frame)
         return nullptr;
     }
     child->popup_depth = opener.popup_depth + 1;
-    child->page->setGroupName(opener.page->groupName());
-    opener.page->storageNamespaceProvider().cloneSessionStorageNamespaceForPage(*opener.page, *child->page);
-    child->page->localMainFrame()->updateOpener(frame);
+    child->desktop = opener.desktop;
+    setYozoraDesktopPage(*child->page, child->desktop);
+    if (keep_opener) {
+        child->page->setGroupName(opener.page->groupName());
+        opener.page->storageNamespaceProvider().cloneSessionStorageNamespaceForPage(*opener.page, *child->page);
+        child->page->localMainFrame()->updateOpener(frame);
+    }
     pthread_mutex_lock(&opener.lock);
     opener.shared.popup = child;
     pthread_mutex_unlock(&opener.lock);

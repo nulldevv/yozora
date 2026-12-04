@@ -253,7 +253,7 @@ void yozora_geolocation_install(yozora_core&);
 void yozora_notification_install(yozora_core&);
 // core thread only: the settings of the user, applied to the page again after each commit
 void core_apply_options(yozora_core&);
-yozora_core* core_create_popup(yozora_core&, WebCore::LocalFrame&);
+yozora_core* core_create_popup(yozora_core&, WebCore::LocalFrame&, bool keep_opener);
 void core_nav_started(yozora_core&, const WTF::URL&);
 // core thread only: hands a followed link to the interface when another app should get it first. true when the
 // navigation was taken: dropped for a scheme of another app, held in decision for a universal link
