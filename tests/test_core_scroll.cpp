@@ -5,7 +5,17 @@
 #include <chrono>
 #include <cstring>
 #include <cstdio>
+#include <cstdlib>
 #include <thread>
+
+// keep the checks with the release layout of webkit structs
+#undef assert
+#define assert(condition) do { \
+    if (!(condition)) { \
+        std::fprintf(stderr, "assertion failed: %s (%s:%d)\n", #condition, __FILE__, __LINE__); \
+        std::abort(); \
+    } \
+} while (0)
 
 static void publish(yozora_core& core, int version)
 {

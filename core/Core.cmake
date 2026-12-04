@@ -125,7 +125,6 @@ function(yozora_add_core)
         target_link_libraries(yozora-scroll-tests PRIVATE YozoraCore)
         target_include_directories(yozora-scroll-tests PRIVATE ${yozora_includes}
             "${CMAKE_BINARY_DIR}" "${YOZORA_WEBCORE_ROOT}")
-        target_compile_options(yozora-scroll-tests PRIVATE -UNDEBUG)
         add_executable(yozora-memory-tests "${yozora_root}/tests/test_core_memory.cpp")
         target_link_libraries(yozora-memory-tests PRIVATE YozoraCore)
         target_include_directories(yozora-memory-tests PRIVATE ${yozora_includes}
