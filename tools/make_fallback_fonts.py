@@ -2,8 +2,8 @@
 """writes the fallback fonts of the catalog into app/fonts: the scripts and symbols Roboto lacks, so a page shows letters and not boxes.
 
 small scripts are copied from a Noto directory (SIL OFL 1.1 or Apache 2.0, see app/NOTICE-Noto.txt). the four regions of Noto Sans CJK are cut down
-to the everyday character sets of their national standards (JIS X 0208 rows 1 to 47, GB2312 level 1, Big5 common, KS X 1001 hangul), since the catalog keeps
-every font file in memory and the whole collection is 19 MB. a fifth face, Noto Sans CJK HK, holds the characters of the Hong Kong set (HKSCS) that the
+to the everyday character sets of their national standards (JIS X 0208, GB2312 level 1, Big5 common, KS X 1001 hangul), since the catalog keeps
+every font file in memory. a fifth face, Noto Sans CJK HK, holds the characters of the Hong Kong set (HKSCS) that the
 Big5 cut of the TC face lacks: the written Cantonese of 嘅 喺 咗 啲 嗰 嘢 (the HKSCS extension) and the rest of Big5 (乜 佢 冇 咁 睇 掂 搵 靚), the
 names of Hong Kong. it carries nothing else, the catalog reaches it for a character no other face has, and it has no layout features. needs fonttools (pip install fonttools brotli)
 
@@ -65,8 +65,8 @@ def hkscs_characters():
 
 def region_characters(index):
     base = ascii_and_punctuation()
-    if index == 0:  # JP: kana, symbols and the first level of kanji
-        return base | set(range(0x3040, 0x3100)) | codes("euc_jp", list(range(0xa1, 0xa9)) + list(range(0xb0, 0xd0)), range(0xa1, 0xff))
+    if index == 0:  # JP: kana, symbols and both levels of JIS X 0208 kanji
+        return base | set(range(0x3040, 0x3100)) | codes("euc_jp", list(range(0xa1, 0xa9)) + list(range(0xb0, 0xf5)), range(0xa1, 0xff))
     if index == 1:  # KR: hangul syllables of KS X 1001 and its symbols
         return base | set(range(0x3130, 0x3190)) | codes("euc_kr", list(range(0xa1, 0xad)) + list(range(0xb0, 0xc9)), range(0xa1, 0xff))
     if index == 2:  # SC: GB2312 symbols and level 1

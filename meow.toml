@@ -2484,6 +2484,10 @@ to = "LaunchImage-Portrait-834x1194@2x.png"
 
 # host tests: `meow test` builds and runs them, the c ones under asan and ubsan
 
+[test.japanese-font]
+run = ["python3", "-B", "tests/test_japanese_font.py"]
+inputs = ["app/fonts/NotoSansCJK-JP.otf", "tests/test_japanese_font.py"]
+
 [test.types]
 src = [
   "core/yozora_types.c", "core/yozora_navigation.c", "core/yozora_store.c", "core/yozora_address.c",
