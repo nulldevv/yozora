@@ -1125,9 +1125,11 @@ static void core_resize(yozora_core& core, unsigned width, unsigned height, floa
     core.height = height;
     core.page->setDeviceScaleFactor(scale);
     RefPtr frame = core.page->localMainFrame();
-    frame->view()->setCanHaveScrollbars(false);
-    frame->view()->setFrameRect({ 0, 0, static_cast<int>(width), static_cast<int>(height) });
-    frame->view()->setNeedsLayoutAfterViewConfigurationChange();
+    if (RefPtr view = frame ? frame->view() : nullptr) {
+        view->setCanHaveScrollbars(false);
+        view->setFrameRect({ 0, 0, static_cast<int>(width), static_cast<int>(height) });
+        view->setNeedsLayoutAfterViewConfigurationChange();
+    }
     update_screen(width, height);
     core.dirty = true;
 }
