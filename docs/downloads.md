@@ -12,7 +12,7 @@ a card for each file in the style of material 3:
 - the received and total size, the speed and the time left (`core/yozora_transfer.c`, tested on the host, the speed is smoothed)
 - a button that pauses or resumes, a button that cancels
 - a finished file gets a tonal disc with its extension (`PDF`, `ZIP`), a failed one an error container with the reason, an empty list a card that says so
-- a tap opens the file in the viewer of the system, a swipe removes a finished one
+- a tap opens the system menu to preview the file or send it to another app, a swipe removes a finished one
 - a download of an unknown size shows only its byte count and its bar stays empty
 
 a line along the bottom bar (the toolbar on an ipad) shows the share of the running downloads, and a banner names a file that ended while the page is on the screen.

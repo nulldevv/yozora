@@ -6,6 +6,8 @@ static NSDictionary *YZEnglish(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"Could not open the file", @"Не удалось открыть файл",
+        @"The system could not open the file", @"Система не смогла открыть файл",
         @"Mobile data only", @"Только на мобильной сети",
         @"On Wi-Fi pages draw as usual", @"На Wi-Fi страницы рисуются как обычно",
         @"Address of the page", @"Адрес страницы",
@@ -560,6 +562,8 @@ static NSDictionary *YZJapanese(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"ファイルを開けませんでした", @"Не удалось открыть файл",
+        @"システムがファイルを開けませんでした", @"Система не смогла открыть файл",
         @"モバイル通信のみ", @"Только на мобильной сети",
         @"Wi-Fi ではページを通常どおり描画します", @"На Wi-Fi страницы рисуются как обычно",
         @"カタログを保存できませんでした", @"Не удалось сохранить каталоги",

@@ -549,9 +549,11 @@ static NSString *YZExtensionTag(NSString *name) {
     [_preview release];
     _preview = [[UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:file]] retain];
     _preview.delegate = self;
-    // the viewer of the system, or the sheet that lists the apps that open the file when it has none
-    if (![_preview presentPreviewAnimated:YES])
-        [_preview presentOpenInMenuFromRect:[table rectForRowAtIndexPath:path] inView:table animated:YES];
+    if (![_preview presentOptionsMenuFromRect:[table rectForRowAtIndexPath:path] inView:table animated:YES]) {
+        YZDialog *dialog = [YZDialog dialogWithTitle:YZT(@"Не удалось открыть файл") message:YZT(@"Система не смогла открыть файл")
+                                         cancelTitle:nil confirmTitle:YZT(@"Закрыть") destructive:NO handler:nil];
+        [dialog showInView:self.navigationController ? self.navigationController.view : self.view];
+    }
 }
 
 - (UIViewController *)documentInteractionControllerViewControllerForPreview:(UIDocumentInteractionController *)controller {
