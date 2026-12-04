@@ -984,6 +984,7 @@ extern "C" void yozora_core_stop(yozora_core* core)
 
 void core_nav_started(yozora_core& core, const URL& url)
 {
+    core.download_navigation = false;
     core.state = YOZORA_LOAD_LOADING;
     core.committed = false;
     core.progress = 0.05f;
@@ -1086,7 +1087,13 @@ void core_nav_finished(yozora_core& core)
 void core_nav_downloaded(yozora_core& core)
 {
     core.download_handoff = true;
+    core.download_navigation = true;
     yozora_navigation_cancel(core.navigation, core.token);
+    if (core.document_shown) {
+        if (auto* document = core.page->localMainFrame()->document())
+            core.url = document->url().string().utf8();
+    } else
+        core.url = CString();
     core.state = core.document_shown ? YOZORA_LOAD_COMPLETE : YOZORA_LOAD_IDLE;
     core.progress = 0;
     core.begun = false;
@@ -1349,8 +1356,17 @@ static void publish_state(yozora_core& core)
     auto& shared = core.shared;
     if (shared.loads_requested == shared.loads_started) {
         shared.state = core.state;
+        shared.download_navigation = core.download_navigation;
         shared.progress = core.progress;
         shared.page_error = core.page_error;
+        while (!core.download_events.empty()) {
+            if (shared.download_events.size() >= 32) {
+                yozora_log(YOZORA_LOG_WARN, "download", "the interface did not read a download event");
+                shared.download_events.pop_front();
+            }
+            shared.download_events.push_back(core.download_events.front());
+            core.download_events.pop_front();
+        }
     }
     shared.secure = core.secure;
     shared.can_go_back = core.can_go_back;
@@ -1950,6 +1966,7 @@ extern "C" void yozora_core_download(yozora_core* core, const char* url)
         URL target { String::fromUTF8(address.c_str()) };
         if (!frame || !target.isValid() || !target.protocolIsInHTTPFamily()) {
             yozora_core_message(*core, "Этот файл не удалось загрузить");
+            core_download_event(*core, false);
             return;
         }
         // asked the way a click on the link would ask: the page is the referrer and the first party
@@ -1959,7 +1976,9 @@ extern "C" void yozora_core_download(yozora_core* core, const char* url)
             request.setFirstPartyForCookies(document->url());
         }
         request.setHTTPUserAgent(frame->loader().userAgent(target));
-        if (YozoraDownloads::start(request, String()))
+        bool started = YozoraDownloads::start(request, String());
+        core_download_event(*core, started);
+        if (started)
             yozora_core_message(*core, "Загрузка файла началась");
         else
             yozora_core_message(*core, "Этот файл не удалось загрузить");
@@ -2601,7 +2620,31 @@ YOZORA_SHARED_GETTER(int, yozora_core_can_go_forward, core->shared.can_go_forwar
 YOZORA_SHARED_GETTER(float, yozora_core_progress, core->shared.progress, 0)
 YOZORA_SHARED_GETTER(int, yozora_core_is_secure, core->shared.secure, 0)
 YOZORA_SHARED_GETTER(yozora_load_state, yozora_core_state, core->shared.state, YOZORA_LOAD_FAILED)
+YOZORA_SHARED_GETTER(int, yozora_core_download_navigation, core->shared.download_navigation, 0)
 YOZORA_SHARED_GETTER(yozora_page_error, yozora_core_page_error, core->shared.page_error, YOZORA_PAGE_ERROR_OTHER)
+
+void core_download_event(yozora_core& core, bool started)
+{
+    if (core.download_events.size() >= 32) {
+        yozora_log(YOZORA_LOG_WARN, "download", "too many download events in one pass");
+        core.download_events.pop_front();
+    }
+    core.download_events.push_back(started ? 1 : -1);
+}
+
+extern "C" int yozora_core_take_download_event(yozora_core* core, yozora_load_state shown_state)
+{
+    if (!core)
+        return 0;
+    pthread_mutex_lock(&core->lock);
+    int result = 0;
+    if (core->shared.state == shown_state && !core->shared.download_events.empty()) {
+        result = core->shared.download_events.front();
+        core->shared.download_events.pop_front();
+    }
+    pthread_mutex_unlock(&core->lock);
+    return result;
+}
 
 void yozora_core_console(yozora_core& core, const std::string& line)
 {

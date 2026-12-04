@@ -16,6 +16,7 @@ a card for each file in the style of material 3:
 - a download of an unknown size shows only its byte count and its bar stays empty
 
 a line along the bottom bar (the toolbar on an ipad) shows the share of the running downloads, and a banner names a file that ended while the page is on the screen.
+the start banner appears once the download is queued. a refused download shows an error. a download from a page leaves the previous address and translation state in place.
 
 ## pause and resume
 

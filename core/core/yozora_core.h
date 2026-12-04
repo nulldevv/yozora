@@ -178,6 +178,10 @@ int yozora_core_confirm_composition(yozora_core *core, const char *text);
 /* scrolls the caret into the visible part of the page, for after the keyboard has covered the bottom */
 void yozora_core_reveal_input(yozora_core *core);
 yozora_load_state yozora_core_state(yozora_core *core);
+/* the last main navigation became a download and left the old document on screen */
+int yozora_core_download_navigation(yozora_core *core);
+/* 1 when a download was queued, -1 when it was refused, 0 when none waits or the state has changed */
+int yozora_core_take_download_event(yozora_core *core, yozora_load_state shown_state);
 const char *yozora_core_status(yozora_core *core);
 int yozora_core_scroll_y(yozora_core *core);
 /* the interface's requested offset, including movement not applied by WebCore yet */

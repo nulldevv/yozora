@@ -72,6 +72,8 @@ struct yozora_core {
     bool document_shown { false };
     // the main load was handed to a download, the interruption that WebCore reports for it is no failure
     bool download_handoff { false };
+    bool download_navigation { false };
+    std::deque<int> download_events;
     // the selection whose text the shared copy holds, the text of a large one is read again only when it changes
     std::optional<WebCore::VisibleSelection> published_selection;
     // the zoom of the page layout in percent, set by a pinch, and the site it was set for
@@ -122,6 +124,8 @@ struct yozora_core {
         bool external_universal { false };
         std::string external_url;
         yozora_load_state state { YOZORA_LOAD_IDLE };
+        bool download_navigation { false };
+        std::deque<int> download_events;
         yozora_page_error page_error { YOZORA_PAGE_ERROR_OTHER };
         float progress { 0 };
         bool secure { false };
@@ -246,6 +250,7 @@ bool yozora_tap_multiple_select(yozora_core&, WebCore::LocalFrame&, const WebCor
 
 void yozora_core_message(yozora_core&, const WTF::String&);
 void yozora_core_message(yozora_core&, const char* utf8);
+void core_download_event(yozora_core&, bool started);
 WebCore::PageConfiguration yozora_page_configuration(yozora_core&);
 // carries the questions and positions of Geolocation between the page and the interface, installed once the
 // page exists

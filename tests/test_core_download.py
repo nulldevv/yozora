@@ -54,6 +54,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/holder":
             kind = "text/html"
             body = b"<!doctype html><title>holder</title><a href=/private.bin>file</a>"
+        elif path == "/handoff":
+            kind = "text/html"
+            body = b"<!doctype html><title>holder</title><script>setTimeout(function(){location.href='/attach'}, 100)</script>"
         elif path == "/missing":
             status = 404
             kind = "text/html"
@@ -71,9 +74,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def run(binary, url, directory, actions=""):
+    environment = dict(os.environ, YOZORA_RENDER_SCALE="2", YOZORA_RENDER_DOWNLOADS=str(Path(directory) / "Downloads"))
+    if actions:
+        environment["YOZORA_RENDER_ACTIONS"] = actions
     result = subprocess.run([binary, str(ROOT / "app/fonts"), str(ROOT / "app/ca-bundle.crt"), url, str(Path(directory) / "page.png"), "320", "480"],
                             capture_output=True, text=True, timeout=120,
-                            env=dict(os.environ, YOZORA_RENDER_SCALE="2", YOZORA_RENDER_DOWNLOADS=str(Path(directory) / "Downloads"), YOZORA_RENDER_ACTIONS=actions))
+                            env=environment)
     assert result.returncode in (0, 1), result
     return re.findall(r"download state (\d) received (\d+) total (\d+) name (.*?) error (.*)", result.stderr), result.stderr
 
@@ -94,9 +100,14 @@ def main():
         listed, _ = run(binary, base + "/file.bin", directory)
         assert listed[0][3] == "file (1).bin" and (folder / "file (1).bin").read_bytes() == BODY, listed
         # an attachment of a type the page could show, named by the server: the path part of the name is gone
-        listed, _ = run(binary, base + "/attach", directory)
+        listed, log = run(binary, base + "/attach", directory)
         assert listed[0][0] == "2" and listed[0][3] == "_r\u00e9sum\u00e9 (1).txt", listed
+        assert "download event 1" in log and "download navigation 1" in log, log
         assert (folder / listed[0][3]).read_bytes() == b"attached text", listed
+        # an attachment leaves the old document and its address in place, even after a provisional load
+        listed, log = run(binary, base + "/handoff", directory)
+        assert listed and listed[0][0] == "2" and "download event 1" in log, log
+        assert "download navigation 1" in log and "navigation " + base + "/handoff " in log, log
         # a redirect is followed, a cookie that the page got on the way is sent with the file
         listed, _ = run(binary, base + "/redirect", directory)
         assert listed[0][0] == "2" and listed[0][3].startswith("file"), listed
@@ -108,10 +119,12 @@ def main():
         # the sheet of a long press downloads an address of the page with the page as referrer
         listed, log = run(binary, base + "/holder", directory, "download:" + base + "/private.bin;wait:300")
         assert listed and listed[0][0] == "2" and listed[0][3] == "private.bin", (listed, log)
+        assert "download event 1" in log and "download navigation 0" in log, log
         assert (folder / "private.bin").read_bytes() == b"for the page only", log
         # an address that is no web address is refused, nothing is listed
         listed, log = run(binary, base + "/holder", directory, "download:javascript:alert(1);wait:300")
         assert listed == [] and "Этот файл не удалось загрузить" in log, (listed, log)
+        assert "download event -1" in log, log
     server.shutdown()
     print("core download: unsupported types and attachments are saved by name, redirects and cookies work, a name is never taken twice, a sheet download sends the page as referrer")
 

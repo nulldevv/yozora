@@ -2205,7 +2205,7 @@ static const CGFloat YZTabStripHeight = 44;
         if (state == YOZORA_LOAD_COMPLETE) {
             _thumbnailDue = link.timestamp + 1.2;
             // the language of the page is found once it has loaded
-            if (![[self currentTab] isBlank])
+            if (![[self currentTab] isBlank] && !yozora_core_download_navigation(_core))
                 [[self currentTab].translation pageDidLoad];
             [self fillPasswordOfLoadedPage];
             _edgeSampleDue = link.timestamp + 0.3;
@@ -2230,6 +2230,13 @@ static const CGFloat YZTabStripHeight = 44;
     } else if (state == YOZORA_LOAD_FAILED)
         _restoreScroll = 0;
     [self updateChromeForced:NO];
+    int downloadEvent;
+    while ((downloadEvent = yozora_core_take_download_event(_core, (yozora_load_state)_shownState)) != 0) {
+        if (downloadEvent > 0)
+            [self showTransientBanner:YZT(@"Загрузка началась")];
+        else
+            [self showError:YZT(@"Этот файл не удалось загрузить")];
+    }
     // keep moving pages at display rate, quiet pages still notice a new scene within two display frames
     if (link.timestamp - _lastSceneTime < 0.2 || _pageView.active || state == YOZORA_LOAD_LOADING || yozora_core_painting(_core))
         YZSetLinkDivisor(link, 1);
@@ -3725,7 +3732,6 @@ typedef enum {
     if (!_core || ![address length])
         return;
     yozora_core_download(_core, [address UTF8String]);
-    [self showTransientBanner:YZT(@"Загрузка началась")];
 }
 
 // an answer that arrives while another screen is up is dropped, a sheet for a press from seconds ago would

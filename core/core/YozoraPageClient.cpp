@@ -565,7 +565,9 @@ public:
     }
     void beginDownload(const ResourceRequest& request, const String& suggestedName)
     {
-        if (YozoraDownloads::start(request, suggestedName))
+        bool started = YozoraDownloads::start(request, suggestedName);
+        core_download_event(m_core, started);
+        if (started)
             yozora_core_message(m_core, "Загрузка файла началась");
         else
             yozora_core_message(m_core, "Этот файл не удалось загрузить");

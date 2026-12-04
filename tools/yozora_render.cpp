@@ -293,6 +293,11 @@ int main(int argc, char** argv)
     }
     size_t auth_next = 0;
     auto take_frame = [&] {
+        if (download_directory) {
+            int event;
+            while ((event = yozora_core_take_download_event(core, yozora_core_state(core))) != 0)
+                std::fprintf(stderr, "yozora-render: download event %d\n", event);
+        }
         yozora_auth_request question;
         while (yozora_core_take_auth(core, &question)) {
             std::string answer = auth_next < auth_answers.size() ? auth_answers[auth_next++] : std::string("cancel");
@@ -809,6 +814,7 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "console: %s\n", console_line);
     std::fprintf(stderr, "yozora-render: %llu blocked requests\n", yozora_blocked_requests());
     std::fprintf(stderr, "yozora-render: title %s\n", yozora_core_title(core));
+    std::fprintf(stderr, "yozora-render: download navigation %d\n", yozora_core_download_navigation(core));
     std::fprintf(stderr, "yozora-render: navigation %s back=%d forward=%d\n", yozora_core_url(core),
                  yozora_core_can_go_back(core), yozora_core_can_go_forward(core));
     bool load_complete = yozora_core_state(core) == YOZORA_LOAD_COMPLETE;
