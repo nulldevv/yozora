@@ -240,6 +240,20 @@ int main(int argc, char** argv)
         yozora_downloads_set_directory(download_directory);
     // match the app initialization before UIApplicationMain
     yozora_initialize_javascript();
+    yozora_site_header headers[2];
+    size_t header_count = 0;
+    if (const char* global_agent = std::getenv("YOZORA_RENDER_GLOBAL_AGENT"))
+        headers[header_count++] = { "", "User-Agent", global_agent, 1 };
+    if (const char* site = std::getenv("YOZORA_RENDER_HEADER_ORIGIN")) {
+        headers[header_count++] = {
+            site, std::getenv("YOZORA_RENDER_HEADER_NAME"), std::getenv("YOZORA_RENDER_HEADER_VALUE"),
+            !std::getenv("YOZORA_RENDER_HEADER_DISABLED")
+        };
+    }
+    if (header_count && !yozora_set_site_headers(headers, header_count)) {
+        std::fputs("yozora-render: site header refused\n", stderr);
+        return 2;
+    }
     auto* core = yozora_core_create(argv[1], argv[2], error, sizeof(error));
     if (!core) {
         std::fprintf(stderr, "yozora-render: %s\n", error);

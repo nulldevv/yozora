@@ -252,6 +252,10 @@ static const char* yozora_desktop_user_agent(void)
     return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 Yozora/1";
 }
 
+namespace WebCore {
+String yozora_site_user_agent(const URL&);
+}
+
 class YozoraStorageSessionProvider final : public StorageSessionProvider {
 public:
     NetworkStorageSession* storageSession() const final { return &YozoraCookies::current(); }
@@ -415,7 +419,11 @@ public:
         return MIMETypeRegistry::isSupportedImageMIMEType(type) || MIMETypeRegistry::isSupportedNonImageMIMEType(type);
     }
     bool canShowMIMETypeAsHTML(const String& type) const final { return type == "text/html"_s || type == "application/xhtml+xml"_s; }
-    String userAgent(const URL&) const final { return String::fromUTF8(m_core.desktop ? yozora_desktop_user_agent() : yozora_user_agent()); }
+    String userAgent(const URL& url) const final
+    {
+        auto custom = yozora_site_user_agent(url);
+        return custom.isEmpty() ? String::fromUTF8(m_core.desktop ? yozora_desktop_user_agent() : yozora_user_agent()) : custom;
+    }
     // a page of the desktop site read "iPhone" from navigator.platform, the value NavigatorBase has for the port, next
     // to the user agent of Safari on a Mac above, so a site that reads both saw two devices. a document loader carries
     // a custom platform for this, which the desktop website mode of Safari on the iPad sets to MacIntel as well. the
@@ -432,7 +440,8 @@ public:
     Ref<DocumentLoader> withPlatform(Ref<DocumentLoader>&& loader) const
     {
         // a chosen user agent names the device, and navigator.platform has to name the same one
-        if (const char* platform = yozora_user_agent_platform(s_custom_user_agent.load()))
+        auto custom = yozora_site_user_agent(loader->url()).utf8();
+        if (const char* platform = yozora_user_agent_platform(custom.length() ? custom.data() : s_custom_user_agent.load()))
             loader->setCustomNavigatorPlatform(String::fromUTF8(platform));
         else if (m_core.desktop)
             loader->setCustomNavigatorPlatform("MacIntel"_s);

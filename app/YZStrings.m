@@ -6,6 +6,15 @@ static NSDictionary *YZEnglish(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"Site headers", @"Заголовки сайтов",
+        @"All HTTPS sites", @"Все HTTPS-сайты",
+        @"Off", @"Выключено",
+        @"Header", @"Заголовок",
+        @"Use User-Agent, Authorization or an X- header. Leave the address empty for all HTTPS sites.", @"User-Agent, Authorization или X-заголовок. Пустой адрес означает все HTTPS-сайты.",
+        @"Next", @"Далее",
+        @"Value", @"Значение",
+        @"Edit", @"Изменить",
+        @"Check the address, name and value. Up to 64 distinct rules. Authorization needs an HTTPS origin.", @"Проверьте адрес, имя и значение. До 64 разных правил. Authorization требует адрес HTTPS.",
         @"Full screen", @"На весь экран",
         @"Exit full screen", @"Выйти из полноэкранного режима",
         @"Bing (China)", @"Bing (Китай)",
@@ -565,6 +574,15 @@ static NSDictionary *YZJapanese(void) {
     if (table)
         return table;
     table = [[NSDictionary alloc] initWithObjectsAndKeys:
+        @"サイトのヘッダー", @"Заголовки сайтов",
+        @"すべての HTTPS サイト", @"Все HTTPS-сайты",
+        @"無効", @"Выключено",
+        @"ヘッダー", @"Заголовок",
+        @"User-Agent、Authorization、X- ヘッダーを指定できます。アドレスを空欄にするとすべての HTTPS サイトに適用されます。", @"User-Agent, Authorization или X-заголовок. Пустой адрес означает все HTTPS-сайты.",
+        @"次へ", @"Далее",
+        @"値", @"Значение",
+        @"編集", @"Изменить",
+        @"アドレス、名前、値を確認してください。ルールは最大64件です。Authorization には HTTPS オリジンが必要です。", @"Проверьте адрес, имя и значение. До 64 разных правил. Authorization требует адрес HTTPS.",
         @"全画面表示", @"На весь экран",
         @"全画面表示を終了", @"Выйти из полноэкранного режима",
         @"Bing（中国）", @"Bing (Китай)",

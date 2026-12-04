@@ -224,6 +224,15 @@ char *yozora_core_run_script(yozora_core *core, const char *script);
 int yozora_http_post(const char *url, const char *content_type, const char *body, size_t length, int timeout_seconds,
                      char **answer, size_t *answer_length, char *error, size_t error_capacity);
 
+#define YOZORA_SITE_HEADER_LIMIT 64
+typedef struct {
+    const char *origin;
+    const char *name;
+    const char *value;
+    int enabled;
+} yozora_site_header;
+/* replaces the rules together, an empty origin matches every https origin */
+int yozora_set_site_headers(const yozora_site_header *rules, size_t count);
 /* the user agent the pages are fetched with: the stream proxy of the interface sends it too, so a server sees one browser */
 const char *yozora_user_agent(void);
 /* replaces the user agent of the port with the given text for every page, the stream proxy and the translator, NULL or an

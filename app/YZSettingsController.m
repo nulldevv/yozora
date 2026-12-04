@@ -56,6 +56,7 @@ typedef enum {
     YZRowPasswords,
     YZRowDns,
     YZRowUserAgent,
+    YZRowSiteHeaders,
     YZRowUserscripts,
     YZRowCertificates,
     YZRowBlockThirdPartyCookies,
@@ -1267,6 +1268,9 @@ static NSArray *YZEngineTints(void) {
     return [NSArray arrayWithObjects:YZHex(0x4285f4), YZHex(0xde5833), YZHex(0xfc3f1d), YZHex(0xde5833), YZHex(0x00809d), YZHex(0x00809d), nil];
 }
 
+// values can contain credentials, so the rules live for one run
+static NSArray *YZSiteHeaders;
+
 @implementation YZSettingsController
 @synthesize settingsDelegate = _settingsDelegate;
 
@@ -1307,7 +1311,7 @@ static NSArray *YZEngineTints(void) {
         [NSArray arrayWithObjects:YZT(@"Приватность и безопасность"), row(YZRowBlockTrackers), row(YZRowAdblockRules), row(YZRowPasswords), row(YZRowSitePermissions), row(YZRowDns), row(YZRowUserAgent), row(YZRowUserscripts), row(YZRowCertificates), row(YZRowBlockThirdPartyCookies),
          row(YZRowSaveHistory), row(YZRowClearHistory), row(YZRowClearSiteData), nil],
         [NSArray arrayWithObjects:YZT(@"Страницы"), row(YZRowJavascript), row(YZRowEconomy), row(YZRowEconomyMobile), row(YZRowReduceMotion), row(YZRowWebFonts), nil],
-        [NSArray arrayWithObjects:YZT(@"Для разработчиков"), row(YZRowDebug), row(YZRowLogging), row(YZRowLogOpen), row(YZRowZombies), row(YZRowUnlockDesigns), row(YZRowJit), row(YZRowJitState), YZMetalRows nil],
+        [NSArray arrayWithObjects:YZT(@"Для разработчиков"), row(YZRowDebug), row(YZRowLogging), row(YZRowLogOpen), row(YZRowZombies), row(YZRowUnlockDesigns), row(YZRowJit), row(YZRowJitState), row(YZRowSiteHeaders), YZMetalRows nil],
         [NSArray arrayWithObjects:YZT(@"О программе"), row(YZRowUpdate), row(YZRowAbout), nil],
         nil];
 }
@@ -1646,6 +1650,7 @@ static NSArray *YZEngineLogos(void) {
     case YZRowPasswords: return YZT(@"Пароли");
     case YZRowDns: return @"DNS";
     case YZRowUserAgent: return YZT(@"User agent");
+    case YZRowSiteHeaders: return YZT(@"Заголовки сайтов");
     case YZRowUserscripts: return @"Tampermonkey";
     case YZRowCertificates: return YZT(@"Сертификаты");
     case YZRowBlockThirdPartyCookies: return YZT(@"Блокировать cookie сторонних сайтов");
@@ -1734,7 +1739,8 @@ static NSArray *YZEngineLogos(void) {
     case YZRowSitePermissions: return YZIconLink;
     case YZRowPasswords: return YZIconLock;
     case YZRowDns: return YZIconShield;
-    case YZRowUserAgent: return YZIconCode;
+    case YZRowUserAgent:
+    case YZRowSiteHeaders: return YZIconCode;
     case YZRowUserscripts: return YZIconCode;
     case YZRowCertificates: return YZIconLock;
     case YZRowBlockThirdPartyCookies: return YZIconCookie;
@@ -2222,6 +2228,117 @@ static NSString *YZUserAgentProblem(yozora_user_agent_status status) {
     [choice release];
 }
 
+- (void)fillSiteHeaders:(YZChoiceController *)choice {
+    NSMutableArray *titles = [NSMutableArray arrayWithObject:YZT(@"Добавить")];
+    NSMutableArray *details = [NSMutableArray arrayWithObject:@""];
+    for (NSDictionary *rule in YZSiteHeaders) {
+        NSString *origin = [rule objectForKey:@"origin"];
+        NSString *scope = [origin length] ? origin : YZT(@"Все HTTPS-сайты");
+        [titles addObject:[rule objectForKey:@"name"]];
+        [details addObject:[[rule objectForKey:@"enabled"] boolValue] ? scope :
+            [NSString stringWithFormat:@"%@ · %@", scope, YZT(@"Выключено")]];
+    }
+    choice.titles = titles;
+    choice.details = details;
+    choice.selected = -1;
+}
+
+- (void)saveSiteHeader:(NSDictionary *)rule atIndex:(NSUInteger)index list:(YZChoiceController *)list {
+    NSMutableArray *next = [NSMutableArray arrayWithArray:YZSiteHeaders ?: [NSArray array]];
+    if (index == NSNotFound)
+        [next addObject:rule];
+    else if (rule)
+        [next replaceObjectAtIndex:index withObject:rule];
+    else
+        [next removeObjectAtIndex:index];
+
+    yozora_site_header rules[YOZORA_SITE_HEADER_LIMIT];
+    NSUInteger count = [next count];
+    if (count <= YOZORA_SITE_HEADER_LIMIT) {
+        for (NSUInteger i = 0; i < count; ++i) {
+            NSDictionary *item = [next objectAtIndex:i];
+            rules[i] = (yozora_site_header){
+                [[item objectForKey:@"origin"] UTF8String], [[item objectForKey:@"name"] UTF8String],
+                [[item objectForKey:@"value"] UTF8String], [[item objectForKey:@"enabled"] boolValue]
+            };
+        }
+        if (yozora_set_site_headers(rules, count)) {
+            [YZSiteHeaders release];
+            YZSiteHeaders = [next copy];
+            [self fillSiteHeaders:list];
+            [list.tableView reloadData];
+            if (self.navigationController.topViewController != list)
+                [self.navigationController popViewControllerAnimated:YES];
+            return;
+        }
+    }
+    [[YZDialog dialogWithTitle:YZT(@"Ошибка") message:YZT(@"Проверьте адрес, имя и значение. До 64 разных правил. Authorization требует адрес HTTPS.")
+                   cancelTitle:nil confirmTitle:YZT(@"Готово") destructive:NO handler:nil] showInView:[self dialogHost]];
+}
+
+- (void)editSiteHeaderAtIndex:(NSUInteger)index list:(YZChoiceController *)list {
+    NSDictionary *old = index == NSNotFound ? nil : [YZSiteHeaders objectAtIndex:index];
+    YZDialog *scope = [YZDialog dialogWithTitle:YZT(@"Заголовок") message:YZT(@"User-Agent, Authorization или X-заголовок. Пустой адрес означает все HTTPS-сайты.")
+                                  cancelTitle:YZT(@"Отмена") confirmTitle:YZT(@"Далее") destructive:NO handler:^(NSInteger answer, NSArray *fields) {
+        if (answer != 1 || [fields count] != 2)
+            return;
+        NSCharacterSet *space = [NSCharacterSet whitespaceCharacterSet];
+        NSString *name = [[fields objectAtIndex:0] stringByTrimmingCharactersInSet:space];
+        NSString *origin = [[fields objectAtIndex:1] stringByTrimmingCharactersInSet:space];
+        YZDialog *value = [YZDialog dialogWithTitle:name message:nil cancelTitle:YZT(@"Отмена")
+                                      confirmTitle:YZT(@"Готово") destructive:NO handler:^(NSInteger done, NSArray *texts) {
+            if (done != 1 || [texts count] != 1)
+                return;
+            NSString *text = [texts objectAtIndex:0];
+            if ([name caseInsensitiveCompare:@"User-Agent"] == NSOrderedSame && [text isEqualToString:@"desktop"])
+                text = [NSString stringWithUTF8String:yozora_user_agent_preset_text(YOZORA_USER_AGENT_PRESET_SAFARI_MAC)];
+            NSDictionary *rule = [NSDictionary dictionaryWithObjectsAndKeys:origin, @"origin", name, @"name", text, @"value",
+                                  [old objectForKey:@"enabled"] ?: [NSNumber numberWithBool:YES], @"enabled", nil];
+            [self saveSiteHeader:rule atIndex:index list:list];
+        }];
+        [value setFieldPlaceholders:[NSArray arrayWithObject:YZT(@"Значение")] secureIndex:[name caseInsensitiveCompare:@"User-Agent"] == NSOrderedSame ? -1 : 0];
+        [value setFieldTexts:[NSArray arrayWithObject:[old objectForKey:@"value"] ?: @""]];
+        [value showInView:[self dialogHost]];
+    }];
+    [scope setFieldPlaceholders:[NSArray arrayWithObjects:@"User-Agent", @"https://example.com", nil] secureIndex:-1];
+    [scope setFieldTexts:[NSArray arrayWithObjects:[old objectForKey:@"name"] ?: @"", [old objectForKey:@"origin"] ?: @"", nil]];
+    [scope showInView:[self dialogHost]];
+}
+
+- (void)pushSiteHeaderAtIndex:(NSUInteger)index list:(YZChoiceController *)list {
+    NSDictionary *rule = [YZSiteHeaders objectAtIndex:index];
+    BOOL enabled = [[rule objectForKey:@"enabled"] boolValue];
+    NSArray *options = [NSArray arrayWithObjects:YZT(@"Изменить"), enabled ? YZT(@"Выключить") : YZT(@"Включить"), YZT(@"Удалить"), nil];
+    YZChoiceController *actions = [[YZChoiceController alloc] initWithTitle:[rule objectForKey:@"name"] options:options selected:-1 choose:^(NSInteger action) {
+        if (action == 0) {
+            [self editSiteHeaderAtIndex:index list:list];
+        } else if (action == 1) {
+            NSMutableDictionary *changed = [NSMutableDictionary dictionaryWithDictionary:rule];
+            [changed setObject:[NSNumber numberWithBool:!enabled] forKey:@"enabled"];
+            [self saveSiteHeader:changed atIndex:index list:list];
+        } else {
+            [self saveSiteHeader:nil atIndex:index list:list];
+        }
+    }];
+    actions.refill = ^(YZChoiceController *shown) { shown.selected = -1; };
+    [self.navigationController pushViewController:actions animated:YES];
+    [actions release];
+}
+
+- (void)pushSiteHeaders {
+    YZChoiceController *list = [[YZChoiceController alloc] initWithTitle:YZT(@"Заголовки сайтов") options:nil selected:-1 choose:^(NSInteger row) {
+        YZChoiceController *shown = (YZChoiceController *)self.navigationController.topViewController;
+        if (row == 0)
+            [self editSiteHeaderAtIndex:NSNotFound list:shown];
+        else
+            [self pushSiteHeaderAtIndex:(NSUInteger)row - 1 list:shown];
+    }];
+    list.refill = ^(YZChoiceController *shown) { [self fillSiteHeaders:shown]; };
+    [self fillSiteHeaders:list];
+    [self.navigationController pushViewController:list animated:YES];
+    [list release];
+}
+
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
     if (path.row == 0) {
@@ -2241,6 +2358,9 @@ static NSString *YZUserAgentProblem(yozora_user_agent_status status) {
     case YZRowDesktopSite:
     case YZRowUserAgent:
         [self pushChoice:kind];
+        break;
+    case YZRowSiteHeaders:
+        [self pushSiteHeaders];
         break;
     case YZRowAppIcons:
         // the tiles take the taps

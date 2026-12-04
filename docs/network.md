@@ -16,6 +16,12 @@ libcurl 8.23.0 over openssl 3.5.8, nghttp2 for http/2, brotli for `br`, libpsl f
 - a request that webcore marks as blocked by the content blocker fails before a connection opens
 - the user agent is iphone safari 18 with `Yozora/1` at the end, `yozora_user_agent()` owns it. settings > User agent replaces it for every page, the stream proxy and the translator, see [ui](ui.md)
 
+## site headers
+
+settings > For developers > Site headers lists the rules for this run. add a name, an HTTPS origin and a value, or leave the origin blank for every HTTPS site. tap a rule to edit, turn off or delete it. an origin rule wins over a global one with the same name. reload the page to see the change. `desktop` as a User-Agent value selects Safari on a Mac.
+
+User-Agent also changes what the page reads from the browser. Authorization needs one exact origin. Authorization and X- headers go to same-origin first-party requests outside private browsing. Cookie, Origin and Referer stay under WebCore's control. the asynchronous HTTP loader checks each redirect destination and skips the disk cache for matching rules.
+
 ## cookies
 
 `cookies.db` in the profile. the setting for third party cookies uses the registrable domain of the request against the main document. in the private session cookies live in a second store in memory, see [incognito](incognito.md). `yozora_cookie_header` reads the header the store would send to an address, `HttpOnly` and `Secure` cookies included.

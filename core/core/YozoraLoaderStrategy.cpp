@@ -6,18 +6,23 @@
 #include "BlobDataFileReference.h"
 #include "PolicyContainer.h"
 #include "CachedResource.h"
+#include "Document.h"
 #include "DocumentPage.h"
 #include "YozoraCookies.h"
 #include "YozoraHttpCache.h"
 #include "YozoraAdblock.h"
 #include "yozora_debug.h"
 #include "YozoraCoreInternal.h"
+#include "YozoraCoreThread.h"
+#include <cstring>
 #include "AudioDestination.h"
 #include <curl/curl.h>
 #include "CurlRequest.h"
 #include "CurlRequestClient.h"
 #include "CurlResponse.h"
+#include "FrameLoader.h"
 #include "LocalFrame.h"
+#include "LocalFrameInlines.h"
 #include "LoaderStrategy.h"
 #include "MediaStrategy.h"
 #include "NetworkLoadMetrics.h"
@@ -28,6 +33,7 @@
 #include "ResourceLoader.h"
 #include "ResourceRequest.h"
 #include "ResourceResponse.h"
+#include "SecurityOrigin.h"
 #include "SharedBuffer.h"
 #include "SubresourceLoader.h"
 #include <cstdio>
@@ -43,6 +49,126 @@
 
 namespace WebCore {
 using namespace WTF::StringLiterals;
+
+struct SiteHeader {
+    URL origin;
+    String name;
+    String value;
+    bool enabled;
+
+    bool matches(const URL& url) const
+    {
+        return enabled && url.protocolIs("https"_s) && (origin.isEmpty() || protocolHostAndPortAreEqual(url, origin));
+    }
+};
+
+static Vector<SiteHeader>& site_headers()
+{
+    static NeverDestroyed<Vector<SiteHeader>> headers;
+    return headers.get();
+}
+
+static std::optional<SiteHeader> parse_site_header(const yozora_site_header& rule)
+{
+    if (!rule.origin || !rule.name || !rule.value || strlen(rule.origin) > 512 || strlen(rule.name) > 64 || strlen(rule.value) > 512)
+        return std::nullopt;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(rule.value); *p; ++p) {
+        if (*p < 0x20 || *p > 0x7e)
+            return std::nullopt;
+    }
+
+    URL origin;
+    if (*rule.origin) {
+        for (const unsigned char* p = reinterpret_cast<const unsigned char*>(rule.origin); *p; ++p) {
+            if (*p <= 0x20 || *p == 0x7f)
+                return std::nullopt;
+        }
+        origin = URL { String::fromUTF8(rule.origin) };
+        if (!origin.isValid() || !origin.protocolIs("https"_s) || origin.host().isEmpty()
+            || !origin.user().isEmpty() || !origin.password().isEmpty()
+            || origin.path() != "/"_s || origin.hasQuery() || origin.hasFragmentIdentifier())
+            return std::nullopt;
+    }
+
+    auto name = String::fromUTF8(rule.name).convertToASCIILowercase();
+    if (name != "user-agent"_s && !(name == "authorization"_s && !origin.isEmpty())
+        && !(name.startsWith("x-"_s) && name.length() > 2))
+        return std::nullopt;
+    for (auto c : StringView(name).codeUnits()) {
+        if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-')
+            return std::nullopt;
+    }
+    return SiteHeader { WTF::move(origin), WTF::move(name), String::fromUTF8(rule.value), !!rule.enabled };
+}
+
+static bool same_site_header(const SiteHeader& left, const SiteHeader& right)
+{
+    if (left.name != right.name)
+        return false;
+    if (left.origin.isEmpty() || right.origin.isEmpty())
+        return left.origin.isEmpty() && right.origin.isEmpty();
+    return protocolHostAndPortAreEqual(left.origin, right.origin);
+}
+
+extern "C" int yozora_set_site_headers(const yozora_site_header* rules, size_t count)
+{
+    if (count > YOZORA_SITE_HEADER_LIMIT || (count && !rules))
+        return 0;
+    bool accepted = false;
+    YozoraCoreThread::call([&] {
+        Vector<SiteHeader> headers;
+        for (size_t i = 0; i < count; ++i) {
+            auto header = parse_site_header(rules[i]);
+            if (!header || header->value.isEmpty())
+                return;
+            for (const auto& other : headers) {
+                if (same_site_header(*header, other))
+                    return;
+            }
+            headers.append(WTF::move(*header));
+        }
+        site_headers() = WTF::move(headers);
+        accepted = true;
+    });
+    return accepted;
+}
+
+String yozora_site_user_agent(const URL& url)
+{
+    String global;
+    for (const auto& header : site_headers()) {
+        if (header.name != "user-agent"_s || !header.matches(url))
+            continue;
+        if (!header.origin.isEmpty())
+            return header.value;
+        global = header.value;
+    }
+    return global;
+}
+
+static bool has_site_headers(const URL& url)
+{
+    for (const auto& header : site_headers()) {
+        if (header.matches(url))
+            return true;
+    }
+    return false;
+}
+
+static bool allows_site_credentials(const ResourceRequest& request, LocalFrame* frame)
+{
+    if (yozora_private_session() || !protocolHostAndPortAreEqual(request.firstPartyForCookies(), request.url()))
+        return false;
+    auto target = SecurityOrigin::create(request.url());
+    auto origin = request.httpHeaderField(HTTPHeaderName::Origin);
+    if (!origin.isEmpty() && origin != target->toString())
+        return false;
+    if (request.isTopSite())
+        return true;
+    // a cross-origin frame can share the top page's first-party cookie URL
+    auto* document = frame ? frame->document() : nullptr;
+    return document && document->securityOrigin().isSameOriginAs(target);
+}
 
 static ResourceError load_error(const URL& url, int code, const String& message)
 {
@@ -218,7 +344,7 @@ private:
     // sets the cache mode of the request, true when a stored copy may be used for it
     bool cache_eligible()
     {
-        if (!YozoraHttpCache::enabled() || !YozoraHttpCache::allowsRequest(m_loader->request()))
+        if (has_site_headers(m_loader->url()) || !YozoraHttpCache::enabled() || !YozoraHttpCache::allowsRequest(m_loader->request()))
             return false;
         RefPtr page = m_loader->frame() ? m_loader->frame()->page() : nullptr;
         if (desktop_page(page.get()))
@@ -273,6 +399,9 @@ private:
     void start_network()
     {
         ResourceRequest request = m_loader->request();
+        m_custom_headers = has_site_headers(request.url());
+        if (m_custom_headers)
+            m_stale.reset();
         // a copy that is stale is asked about before it is used again, the server answers 304 and sends no body
         if (m_stale && !YozoraHttpCache::addValidators(request, *m_stale))
             m_stale.reset();
@@ -281,6 +410,20 @@ private:
             request.setHTTPHeaderField(HTTPHeaderName::Cookie, cookies);
         else
             request.removeHTTPHeaderField(HTTPHeaderName::Cookie);
+        if (m_custom_headers) {
+            auto agent = yozora_site_user_agent(request.url());
+            if (!agent.isEmpty())
+                request.setHTTPUserAgent(agent);
+            if (allows_site_credentials(request, m_loader->frame())) {
+                // an origin rule wins over a global rule for the same field
+                for (bool global : { true, false }) {
+                    for (const auto& header : site_headers()) {
+                        if (header.origin.isEmpty() == global && header.name != "user-agent"_s && header.matches(request.url()))
+                            request.setHTTPHeaderField(header.name, header.value);
+                    }
+                }
+            }
+        }
         m_request = CurlRequest::create(request, *this, m_capture_metrics ? CurlRequest::CaptureNetworkLoadMetrics::Extended : CurlRequest::CaptureNetworkLoadMetrics::Basic);
         if (!m_user.isEmpty() || !m_password.isEmpty())
             m_request->setUserPass(m_user, m_password);
@@ -444,6 +587,10 @@ private:
                 redirected.removeHTTPHeaderField(HTTPHeaderName::Authorization);
                 redirected.removeHTTPHeaderField(HTTPHeaderName::Cookie);
                 redirected.removeHTTPHeaderField(HTTPHeaderName::Origin);
+                if (!yozora_site_user_agent(loader->url()).isEmpty()) {
+                    auto* frame = loader->frame();
+                    redirected.setHTTPUserAgent(frame ? frame->loader().userAgent(next) : String::fromUTF8(yozora_user_agent()));
+                }
             }
             if (loader->url().protocolIs("https"_s) && next.protocolIs("http"_s))
                 redirected.clearHTTPReferrer();
@@ -487,7 +634,7 @@ private:
         m_stale.reset();
         m_store.reset();
         RefPtr storingPage = loader->frame() ? loader->frame()->page() : nullptr;
-        if (YozoraHttpCache::enabled() && !desktop_page(storingPage.get()) && YozoraHttpCache::allowsRequest(loader->request()) && parsed.expectedContentLength() <= YOZORA_HTTPCACHE_BODY_CAP) {
+        if (!m_custom_headers && YozoraHttpCache::enabled() && !desktop_page(storingPage.get()) && YozoraHttpCache::allowsRequest(loader->request()) && parsed.expectedContentLength() <= YOZORA_HTTPCACHE_BODY_CAP) {
             StoreState state;
             if (YozoraHttpCache::storableHeaders(parsed, state.headers))
                 m_store = WTF::move(state);
@@ -565,6 +712,7 @@ private:
     bool m_credentials_sent { false };
     bool m_credentials_refused { false };
     bool m_auth_declined { false };
+    bool m_custom_headers { false };
     yozora_cache_mode m_cache_mode { YOZORA_CACHE_NORMAL };
     bool m_cache_only { false };
     bool m_cache_checked { false };
