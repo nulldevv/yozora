@@ -972,9 +972,13 @@ static void YZCrashRotate(const char *path) {
         int fd = open([marker fileSystemRepresentation], O_RDWR | O_CREAT, 0644);
         if (fd >= 0) {
             struct stat info;
-            if (fstat(fd, &info) == 0 && info.st_size < (off_t)sizeof(YZCrashRun))
-                ftruncate(fd, sizeof(YZCrashRun));
-            void *mapped = mmap(NULL, sizeof(YZCrashRun), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+            void *mapped = MAP_FAILED;
+            // a short marker raises SIGBUS before the handler is installed
+            if (fstat(fd, &info) == 0 &&
+                (info.st_size >= (off_t)sizeof(YZCrashRun) || ftruncate(fd, sizeof(YZCrashRun)) == 0))
+                mapped = mmap(NULL, sizeof(YZCrashRun), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+            if (mapped == MAP_FAILED)
+                NSLog(@"yozora: the run marker could not be mapped: %s", strerror(errno));
             close(fd);
             if (mapped != MAP_FAILED) {
                 YZCrashRunState = (YZCrashRun *)mapped;
