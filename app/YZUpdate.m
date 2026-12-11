@@ -44,23 +44,6 @@ static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *da
     }];
 }
 
-// ios wireless data permission can require a system network request before curl can connect
-static void YZProbeWirelessData(void) {
-    if ([[[UIDevice currentDevice] systemVersion] integerValue] < 10)
-        return;
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:YZReleaseApiAddress]
-        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
-    [request setHTTPMethod:@"HEAD"];
-    [request setHTTPShouldHandleCookies:NO];
-    [NSURLConnection sendAsynchronousRequest:request queue:[NSOperationQueue mainQueue]
-        completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
-            (void)response;
-            (void)data;
-            if (error)
-                NSLog(@"yozora: wireless data probe failed (%@ %ld)", [error domain], (long)[error code]);
-        }];
-}
-
 static YZRelease *YZReleaseFromRaw(const yozora_release *raw) {
     YZRelease *release = [[[YZRelease alloc] init] autorelease];
     release.tag = [NSString stringWithUTF8String:raw->tag];
@@ -116,11 +99,6 @@ static BOOL YZChecking;
 + (NSTimeInterval)lastCheck { return [[NSUserDefaults standardUserDefaults] doubleForKey:@"yozora.update.checked"]; }
 
 + (void)check:(void (^)(YZRelease *, BOOL))completion {
-    static BOOL probedWirelessData;
-    if (!probedWirelessData) {
-        probedWirelessData = YES;
-        YZProbeWirelessData();
-    }
     void (^done)(YZRelease *, BOOL) = [completion copy];
     YZChecking = YES;
     [[NSNotificationCenter defaultCenter] postNotificationName:YZUpdaterChangedNotification object:nil];

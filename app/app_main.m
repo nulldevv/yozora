@@ -12,6 +12,7 @@
 #import "YZSystemNotifier.h"
 #import "YZSettings.h"
 #import "YZStrings.h"
+#import "YZUpdate.h"
 #import "YZTheme.h"
 #include <sys/stat.h>
 #include <stdlib.h>
@@ -31,6 +32,60 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
         [UIPasteboard generalPasteboard].string = text;
     });
     [text release];
+}
+
+// the ios wireless data prompt comes from a system session, while page loads use curl
+@protocol YZSystemNetworkConfiguration <NSObject>
+- (void)setTimeoutIntervalForResource:(NSTimeInterval)interval;
+- (void)setWaitsForConnectivity:(BOOL)wait;
+@end
+
+@protocol YZSystemNetworkSession <NSObject>
+- (id)dataTaskWithRequest:(NSURLRequest *)request
+       completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))completion;
+- (void)finishTasksAndInvalidate;
+@end
+
+@protocol YZSystemNetworkTask <NSObject>
+- (void)resume;
+@end
+
+static void YZProbeWirelessData(void) {
+    static BOOL pending;
+    static BOOL reachedNetwork;
+    static unsigned attempts;
+    if (pending || reachedNetwork || attempts >= 3 || [[[UIDevice currentDevice] systemVersion] integerValue] < 10)
+        return;
+
+    Class sessionClass = NSClassFromString(@"NSURLSession");
+    Class configurationClass = NSClassFromString(@"NSURLSessionConfiguration");
+    SEL createConfiguration = NSSelectorFromString(@"ephemeralSessionConfiguration");
+    SEL createSession = NSSelectorFromString(@"sessionWithConfiguration:");
+    if (![configurationClass respondsToSelector:createConfiguration] || ![sessionClass respondsToSelector:createSession])
+        return;
+    id<YZSystemNetworkConfiguration> configuration = [configurationClass performSelector:createConfiguration];
+    [configuration setTimeoutIntervalForResource:15];
+    if ([configuration respondsToSelector:@selector(setWaitsForConnectivity:)])
+        [configuration setWaitsForConnectivity:YES];
+    id<YZSystemNetworkSession> session = [sessionClass performSelector:createSession withObject:configuration];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:YZReleasePageAddress]
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+    [request setHTTPMethod:@"HEAD"];
+    [request setHTTPShouldHandleCookies:NO];
+
+    ++attempts;
+    id<YZSystemNetworkTask> task = [session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        (void)data;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            pending = NO;
+            reachedNetwork = [response isKindOfClass:[NSHTTPURLResponse class]];
+            if (error)
+                NSLog(@"yozora: wireless data probe failed (%@ %ld)", [error domain], (long)[error code]);
+        });
+    }];
+    pending = task != nil;
+    [task resume];
+    [session finishTasksAndInvalidate];
 }
 
 // replacing the root at launch can reset an ipad in landscape to portrait
@@ -79,6 +134,7 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
 @synthesize window = _window;
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
     (void)options;
+    [YZCrash note:@"launch: ui ready"];
     // uidevice reports nothing before this
     [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
     NSLog(@"yozora: launch orientation device %d interface %d", (int)[[UIDevice currentDevice] orientation], (int)[application statusBarOrientation]);
@@ -112,6 +168,7 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
 }
 
 - (void)startBrowser {
+    [YZCrash note:@"launch: building browser"];
     _browser = [[YZBrowserController alloc] init];
     UIViewController *root = self.window.rootViewController;
     [root addChildViewController:_browser];
@@ -138,6 +195,7 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
     }];
     // the launch got past JavaScriptCore and the first page core
     [YZSettings endJitStart];
+    [YZCrash note:@"launch: browser ready"];
     [_browser offerJit];
     [_browser checkForUpdate];
     if (_pendingURL) {
@@ -170,12 +228,15 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
     _pendingURL = [url retain];
     return YES;
 }
-#if defined(__arm64__)
 - (void)applicationDidBecomeActive:(UIApplication *)application {
     (void)application;
+#if defined(__arm64__)
     yozora_metal_set_allowed([YZSettings metal]);
+#endif
+    YZProbeWirelessData();
 }
 
+#if defined(__arm64__)
 - (void)applicationDidReceiveMemoryWarning:(UIApplication *)application {
     (void)application;
     yozora_metal_trim();
