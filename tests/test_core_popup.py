@@ -24,8 +24,9 @@ onclick="window.open('/login', 'login', 'width=300,height=400')">sign in</button
 <button style='position:absolute;left:10px;top:170px;width:200px;height:60px'
 onclick="window.open('/isolated', 'isolated', 'noopener')">isolated</button>
 <a href='/isolated' target='isolated' rel='noopener' style='position:absolute;left:10px;top:250px;width:200px;height:60px'>isolated</a>
-<form action='/login' method='post' target='login'><input type='hidden' name='ticket' value='42'>
+<form action='/login' method='post' target='_blank' rel='opener'><input type='hidden' name='ticket' value='42'>
 <button style='position:absolute;left:10px;top:330px;width:200px;height:60px'>submit</button></form>
+<a href='/login' target='_blank' rel='opener' style='position:absolute;left:10px;top:410px;width:200px;height:60px'>open sign in</a>
 <script>window.addEventListener('message', function(e) {
     if (e.origin === location.origin && e.data === 'signed in') document.title = e.data;
 });</script>"""
@@ -62,12 +63,12 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        for tap in ("50,25", "50,105", "50,345"):
+        for tap in ("50,25", "50,105", "50,345", "50,430"):
             requests.clear()
             with tempfile.TemporaryDirectory(prefix="yozora-popup-") as directory:
                 environment = dict(os.environ, YOZORA_RENDER_POPUPS="1", YOZORA_RENDER_ACTIONS=f"tap:{tap};wait:1000")
                 result = subprocess.run([sys.argv[1], str(ROOT / "app/fonts"), str(ROOT / "app/ca-bundle.crt"),
-                                         f"http://127.0.0.1:{server.server_address[1]}/", str(Path(directory) / "page.png")],
+                                         f"http://127.0.0.1:{server.server_address[1]}/", str(Path(directory) / "page.png"), "320", "480"],
                                         capture_output=True, text=True, timeout=90, env=environment)
             assert result.returncode == 0, result.stderr
             assert "yozora-render: title signed in" in result.stderr, result.stderr
@@ -79,7 +80,7 @@ def main():
             with tempfile.TemporaryDirectory(prefix="yozora-popup-isolated-") as directory:
                 environment = dict(os.environ, YOZORA_RENDER_POPUPS="1", YOZORA_RENDER_ACTIONS=f"tap:{tap};wait:1000")
                 result = subprocess.run([sys.argv[1], str(ROOT / "app/fonts"), str(ROOT / "app/ca-bundle.crt"),
-                                         f"http://127.0.0.1:{server.server_address[1]}/", str(Path(directory) / "page.png")],
+                                         f"http://127.0.0.1:{server.server_address[1]}/", str(Path(directory) / "page.png"), "320", "480"],
                                         capture_output=True, text=True, timeout=90, env=environment)
             assert result.returncode == 0 and "/proof?opener=null" in requests, (requests, result.stderr)
     finally:

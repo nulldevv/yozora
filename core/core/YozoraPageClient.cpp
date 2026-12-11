@@ -50,6 +50,8 @@
 #include "FileChooser.h"
 #include "FrameDestructionObserverInlines.h"
 #include "FrameLoadRequest.h"
+#include "HTMLAnchorElement.h"
+#include "HitTestResult.h"
 #include "FrameLoader.h"
 #include "FrameLoaderTypes.h"
 #include "WindowFeatures.h"
@@ -474,15 +476,17 @@ public:
             yozora_core_message(m_core, "Этот тип документа пока не поддерживается");
         decision(supported ? PolicyAction::Use : PolicyAction::Ignore);
     }
-    // a named window keeps its opener for sign-in flows; ordinary target=_blank links stay in the tab
-    void dispatchDecidePolicyForNewWindowAction(const NavigationAction& action, const ResourceRequest& request, FormState*, const String& frameName, std::optional<HitTestResult>&&, FramePolicyFunction&& decision) final
+    // keep the form submission and explicit opener policy in webcore for sign-in windows
+    void dispatchDecidePolicyForNewWindowAction(const NavigationAction& action, const ResourceRequest& request, FormState* form, const String& frameName, std::optional<HitTestResult>&& hit, FramePolicyFunction&& decision) final
     {
         if (!action.processingUserGesture()) {
             decision(PolicyAction::Ignore);
             yozora_core_message(m_core, "Всплывающее окно заблокировано");
             return;
         }
-        if (!frameName.isEmpty() && !frameName.startsWith('_')) {
+        RefPtr anchor = hit ? dynamicDowncast<HTMLAnchorElement>(hit->URLElement()) : nullptr;
+        if (form || (anchor && anchor->hasRel(Relation::Opener))
+            || (!frameName.isEmpty() && !frameName.startsWith('_'))) {
             decision(PolicyAction::Use);
             return;
         }
