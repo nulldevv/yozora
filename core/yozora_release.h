@@ -13,6 +13,7 @@ extern "C" {
 #define YOZORA_RELEASE_TAG_MAX 64
 #define YOZORA_RELEASE_NOTES_MAX 8192
 #define YOZORA_RELEASE_URL_MAX 384
+#define YOZORA_RELEASE_SHA256_HEX_LENGTH 64
 /* an asset address that does not start with it is never taken */
 #define YOZORA_RELEASE_DOWNLOAD_PREFIX "https://github.com/sqmrak/yozora/releases/download/"
 
@@ -30,6 +31,8 @@ typedef struct {
     /* Yozora-<tag>.ipa and its .sha256, empty when the release has none */
     char ipa_url[YOZORA_RELEASE_URL_MAX];
     char sha_url[YOZORA_RELEASE_URL_MAX];
+    /* verified format of the ipa asset digest, empty when the api did not supply it */
+    char ipa_sha256[YOZORA_RELEASE_SHA256_HEX_LENGTH + 1];
     uint64_t ipa_size;
 } yozora_release;
 

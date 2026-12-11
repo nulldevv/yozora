@@ -50,13 +50,41 @@ int main(void)
     CHECK(!strcmp(release.tag, "v1.5.0-stable"));
     CHECK(!strcmp(release.ipa_url, "https://github.com/sqmrak/yozora/releases/download/v1.5.0-stable/Yozora-v1.5.0-stable.ipa"));
     CHECK(!strcmp(release.sha_url, "https://github.com/sqmrak/yozora/releases/download/v1.5.0-stable/Yozora-v1.5.0-stable.ipa.sha256"));
-    CHECK(release.ipa_size == 104857600u);
+    CHECK(release.ipa_size == 104857600u && release.ipa_sha256[0] == '\0');
     CHECK(!strcmp(release.notes, "What's new\n\n\xe2\x80\xa2 faster pages\n\xe2\x80\xa2 notes and code\n\xe2\x80\xa2 \xd1\x83\xd0\xbb\xd1\x83\xd1\x87\xd1\x88\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xf0\x9f\xa6\x8a\n\nend"));
 
     char json[2048];
     snprintf(json, sizeof json, "{\"tag_name\":\"v2\",\"assets\":[{\"name\":\"Yozora-v2.ipa\",\"size\":9,\"browser_download_url\":\"https://evil.example/Yozora-v2.ipa\"}]}");
     CHECK(yozora_release_parse_json(json, strlen(json), &release) == YOZORA_RELEASE_OK);
     CHECK(release.ipa_url[0] == '\0' && release.sha_url[0] == '\0' && release.ipa_size == 0 && release.notes[0] == '\0');
+    static const char *const asset_digest = "5aeeb086d299c4beebd171a46efc2f97511d4ac2a242307552001d6ebb2ec3ed";
+    static const struct {
+        const char *prefix;
+        const char *suffix;
+        int valid;
+    } cases[] = {
+        { "sha256:", "", 1 },
+        { "sha512:", "", 0 },
+        { "sha256:", "0", 0 },
+        { "sha256:", " ", 0 },
+        { "sha256:", "not-a-hash", 0 },
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
+        snprintf(json, sizeof json, "{\"tag_name\":\"v2\",\"assets\":["
+            "{\"name\":\"Yozora-v2-arm64.ipa\",\"digest\":\"sha256:%064d\","
+            "\"browser_download_url\":\"" YOZORA_RELEASE_DOWNLOAD_PREFIX "v2/Yozora-v2-arm64.ipa\"},"
+            "{\"name\":\"Yozora-v2.ipa\",\"size\":123,\"digest\":\"%s%s%s\","
+            "\"browser_download_url\":\"" YOZORA_RELEASE_DOWNLOAD_PREFIX "v2/Yozora-v2.ipa\"}]}",
+            0, cases[i].prefix, asset_digest, cases[i].suffix);
+        CHECK(yozora_release_parse_json(json, strlen(json), &release) == YOZORA_RELEASE_OK);
+        CHECK(!strcmp(release.ipa_sha256, cases[i].valid ? asset_digest : ""));
+        CHECK(release.sha_url[0] == '\0' && release.ipa_size == 123);
+    }
+    snprintf(json, sizeof json, "{\"tag_name\":\"v2\",\"assets\":["
+        "{\"name\":\"Yozora-v2.ipa\",\"digest\":null,\"browser_download_url\":\"" YOZORA_RELEASE_DOWNLOAD_PREFIX "v2/Yozora-v2.ipa\"}]}");
+    CHECK(yozora_release_parse_json(json, strlen(json), &release) == YOZORA_RELEASE_OK);
+    CHECK(release.ipa_sha256[0] == '\0');
+
     CHECK(yozora_release_parse_json("{\"tag_name\":\"v2\",\"prerelease\":true}", 36, &release) == YOZORA_RELEASE_MALFORMED);
     CHECK(yozora_release_parse_json("{\"tag_name\":\"v2\",\"draft\":true}", 31, &release) == YOZORA_RELEASE_MALFORMED);
     CHECK(yozora_release_parse_json("{\"tag_name\":\"v2 ../x\"}", 22, &release) == YOZORA_RELEASE_MALFORMED);

@@ -17,6 +17,7 @@ typedef struct {
     char name[ASSET_NAME_MAX];
     char url[YOZORA_RELEASE_URL_MAX];
     uint64_t size;
+    char sha256[YOZORA_RELEASE_SHA256_HEX_LENGTH + 1];
 } asset;
 
 static void skip_space(cursor *c)
@@ -550,10 +551,30 @@ static void pick_assets(const char *tag, const asset *assets, size_t count, yozo
         if (!strcmp(assets[i].name, ipa)) {
             copy_bounded(out->ipa_url, sizeof out->ipa_url, assets[i].url);
             out->ipa_size = assets[i].size;
+            memcpy(out->ipa_sha256, assets[i].sha256, sizeof out->ipa_sha256);
         } else if (!strcmp(assets[i].name, sha)) {
             copy_bounded(out->sha_url, sizeof out->sha_url, assets[i].url);
         }
     }
+}
+
+static int read_asset_digest(cursor *c, asset *item)
+{
+    static const char prefix[] = "sha256:";
+    const size_t hex_length = YOZORA_RELEASE_SHA256_HEX_LENGTH;
+    const size_t prefix_length = sizeof prefix - 1;
+    char digest[sizeof prefix + YOZORA_RELEASE_SHA256_HEX_LENGTH + 1];
+    if (c->p >= c->end || *c->p != '"')
+        return skip_value(c, 2);
+    const char *start = c->p;
+    if (!parse_string(c, digest, sizeof digest))
+        return 0;
+    uint8_t bytes[32];
+    if ((size_t)(c->p - start) == prefix_length + hex_length + 2
+        && strlen(digest) == prefix_length + hex_length && starts_with(digest, prefix)
+        && yozora_release_parse_sha256(digest + prefix_length, hex_length, bytes))
+        memcpy(item->sha256, digest + prefix_length, sizeof item->sha256);
+    return 1;
 }
 
 static int parse_assets(cursor *c, asset *assets, size_t *count)
@@ -593,6 +614,9 @@ static int parse_assets(cursor *c, asset *assets, size_t *count)
                         return 0;
                 } else if (!strcmp(key, "browser_download_url")) {
                     if (!parse_string(c, item.url, sizeof item.url))
+                        return 0;
+                } else if (!strcmp(key, "digest")) {
+                    if (!read_asset_digest(c, &item))
                         return 0;
                 } else if (!strcmp(key, "size")) {
                     if (!read_number(c, &item.size))

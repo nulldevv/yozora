@@ -15,12 +15,13 @@ static NSString *const YZReleaseCacheKey = @"yozora.update.release";
 static const unsigned long long YZUpdateLimit = 400ull * 1024 * 1024;
 
 @implementation YZRelease
-@synthesize tag, notes, ipaAddress, digestAddress, size;
+@synthesize tag, notes, ipaAddress, digestAddress, ipaSHA256, size;
 - (void)dealloc {
     [tag release];
     [notes release];
     [ipaAddress release];
     [digestAddress release];
+    [ipaSHA256 release];
     [super dealloc];
 }
 @end
@@ -50,13 +51,15 @@ static YZRelease *YZReleaseFromRaw(const yozora_release *raw) {
     release.notes = [NSString stringWithUTF8String:raw->notes];
     release.ipaAddress = [NSString stringWithUTF8String:raw->ipa_url];
     release.digestAddress = [NSString stringWithUTF8String:raw->sha_url];
+    release.ipaSHA256 = [NSString stringWithUTF8String:raw->ipa_sha256];
     release.size = raw->ipa_size;
     return release;
 }
 
 static void YZKeepRelease(YZRelease *release) {
     NSDictionary *stored = [NSDictionary dictionaryWithObjectsAndKeys:release.tag, @"tag", release.notes, @"notes", release.ipaAddress, @"ipa",
-                            release.digestAddress, @"digest", [NSNumber numberWithUnsignedLongLong:release.size], @"size", nil];
+                            release.digestAddress, @"digest", release.ipaSHA256, @"ipaSHA256",
+                            [NSNumber numberWithUnsignedLongLong:release.size], @"size", nil];
     [[NSUserDefaults standardUserDefaults] setObject:stored forKey:YZReleaseCacheKey];
 }
 
@@ -79,6 +82,8 @@ static BOOL YZChecking;
     release.notes = [[stored objectForKey:@"notes"] isKindOfClass:[NSString class]] ? [stored objectForKey:@"notes"] : @"";
     release.ipaAddress = [[stored objectForKey:@"ipa"] isKindOfClass:[NSString class]] ? [stored objectForKey:@"ipa"] : @"";
     release.digestAddress = [[stored objectForKey:@"digest"] isKindOfClass:[NSString class]] ? [stored objectForKey:@"digest"] : @"";
+    NSString *checksum = [stored objectForKey:@"ipaSHA256"];
+    release.ipaSHA256 = [checksum isKindOfClass:[NSString class]] ? checksum : @"";
     release.size = [[stored objectForKey:@"size"] unsignedLongLongValue];
     return release;
 }
@@ -124,9 +129,16 @@ static BOOL YZChecking;
         NSLog(@"yozora: the release api answered %d, reading the releases feed", (int)status);
         YZFetch(YZReleaseFeedAddress, 1024 * 1024, ^(NSData *feed, NSInteger feedStatus) {
             yozora_release fromFeed;
-            if (feedStatus == 200 && feed && yozora_release_parse_atom([feed bytes], [feed length], &fromFeed) == YOZORA_RELEASE_OK)
-                finish(YZReleaseFromRaw(&fromFeed));
-            else {
+            if (feedStatus == 200 && feed && yozora_release_parse_atom([feed bytes], [feed length], &fromFeed) == YOZORA_RELEASE_OK) {
+                YZRelease *release = YZReleaseFromRaw(&fromFeed);
+                YZRelease *cached = [YZUpdate cachedRelease];
+                // atom carries notes but no hashes, keep the metadata for the same asset
+                if ([cached.tag isEqualToString:release.tag] && [cached.ipaAddress isEqualToString:release.ipaAddress]) {
+                    release.ipaSHA256 = cached.ipaSHA256;
+                    release.size = cached.size;
+                }
+                finish(release);
+            } else {
                 NSLog(@"yozora: the releases feed answered %d", (int)feedStatus);
                 finish(nil);
             }
@@ -251,11 +263,18 @@ static NSString *YZUpdateIpaPath(void) {
     _state = YZUpdaterWorking;
     [self beginBackground];
     [self changed];
-    if (![release.ipaAddress length] || ![release.digestAddress length]) {
+    const char *sha256 = [release.ipaSHA256 UTF8String];
+    BOOL hasAssetDigest = sha256 && strlen(sha256) == YOZORA_RELEASE_SHA256_HEX_LENGTH
+        && yozora_release_parse_sha256(sha256, YOZORA_RELEASE_SHA256_HEX_LENGTH, _expected);
+    if (![release.ipaAddress length] || (!hasAssetDigest && ![release.digestAddress length])) {
         [self failWith:YZT(@"У релиза нет файла или контрольной суммы")];
         return;
     }
     [[NSFileManager defaultManager] removeItemAtPath:YZUpdateDirectory() error:NULL];
+    if (hasAssetDigest) {
+        [self download];
+        return;
+    }
     YZFetch(release.digestAddress, 1024, ^(NSData *data, NSInteger status) {
         if (_state != YZUpdaterWorking || _release != release)
             return;

@@ -8,6 +8,7 @@ extern NSString *const YZReleasePageAddress;
 @property(nonatomic, copy) NSString *notes;
 @property(nonatomic, copy) NSString *ipaAddress;
 @property(nonatomic, copy) NSString *digestAddress;
+@property(nonatomic, copy) NSString *ipaSHA256;
 @property(nonatomic, assign) unsigned long long size;
 @end
 
