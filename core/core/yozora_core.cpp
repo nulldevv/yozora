@@ -433,6 +433,7 @@ static yozora_core* core_create(const char* fonts, const char* roots, char* erro
     // scripts of current sites probe these objects before anything else
     settings.setBeaconAPIEnabled(true);
     settings.setUserActivationAPIEnabled(true);
+    settings.setAsyncClipboardAPIEnabled(true);
     settings.setVisualViewportAPIEnabled(true);
     // a date field opens the picker of the interface through the date chooser of the chrome client
     settings.setInputTypeDateEnabled(true);

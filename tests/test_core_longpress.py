@@ -32,6 +32,20 @@ PAGE = """<!doctype html><meta charset=utf-8><body style='margin:0'>
 window.n = 0; document.title = 'clicks=0 sel=';</script>"""
 
 
+CLIPBOARD = """<!doctype html><meta name=viewport content="width=device-width">
+<style>body{margin:0}button{position:absolute;left:8px;width:160px;height:40px}</style>
+<button style="top:8px" onclick="navigator.clipboard.writeText('async clipboard')
+    .then(() => document.title='async ok', error => document.title=error.name)">async</button>
+<button style="top:70px" onclick="document.execCommand('copy')">exec</button>
+<script>navigator.clipboard.writeText('without gesture').then(
+    () => document.title='unexpected clipboard write', error => document.title=error.name);
+document.addEventListener('copy', event => {
+    event.clipboardData.setData('text/plain', 'exec clipboard');
+    event.preventDefault();
+    document.title = 'exec handled';
+});</script>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
@@ -47,7 +61,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        body = (PAGE if self.path == "/" else "<!doctype html><title>next page</title>").encode()
+        page = {"/": PAGE, "/clipboard": CLIPBOARD}.get(self.path, "<!doctype html><title>next page</title>")
+        body = page.encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -96,8 +111,14 @@ def main():
         # an ordinary tap is still one click
         title, _ = hold(binary, base, directory, "tap:40,40;wait:400")
         assert title == "clicks=1 sel=", title
+        title, _ = hold(binary, base + "clipboard", directory, "wait:400")
+        assert title == "NotAllowedError", title
+        title, _ = hold(binary, base + "clipboard", directory, "tap:40,25;wait:400")
+        assert title == "async ok", title
+        title, _ = hold(binary, base + "clipboard", directory, "tap:40,90;wait:400")
+        assert title == "exec handled", title
     server.shutdown()
-    print("core long press: a finger held on a control clicks it at release, on text it selects, on a link it opens the sheet and nothing navigates")
+    print("core long press and clipboard: text selection, control activation, and clipboard gesture checks passed")
 
 
 if __name__ == "__main__":
