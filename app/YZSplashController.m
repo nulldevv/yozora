@@ -34,7 +34,6 @@
     _hero.bounds = CGRectMake(0, 0, side, side);
     _hero.center = CGPointMake(size.width / 2, size.height / 2 - 28);
     _name.center = CGPointMake(size.width / 2, CGRectGetMaxY(_hero.frame) + 16 + _name.bounds.size.height / 2);
-    _shownFrame = self.view.frame;
 }
 
 // the sticker wobbles in and the name rises behind it, once
@@ -60,15 +59,10 @@
     return YES;
 }
 
-- (void)fadeOutOverWindow:(UIWindow *)window completion:(void (^)(void))completion {
+- (void)fadeOutWithCompletion:(void (^)(void))completion {
     UIView *cover = [self.view retain];
-    // the root view controller laid the view out 20 points down and shorter, under the status bar. the taller
-    // window bounds would lift the sticker when the cover is added, a jump at the start of the fade, so the
-    // cover keeps its shown frame unless the window turned
-    BOOL sameSize = fabs(_shownFrame.size.width - window.bounds.size.width) < 1 && _shownFrame.size.height > 0 && _shownFrame.size.height <= window.bounds.size.height;
-    cover.frame = sameSize ? _shownFrame : window.bounds;
-    cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [window addSubview:cover];
+    // keep the splash inside the rotating root until its fade ends
+    cover.userInteractionEnabled = NO;
     [YZTheme animate:^{ cover.alpha = 0; } completion:^(BOOL finished) {
         (void)finished;
         [cover removeFromSuperview];

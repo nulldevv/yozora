@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <thread>
 
 static void collect(yozora_core* core, yozora_scene*& scene)
@@ -23,7 +24,7 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "%s\n", error);
         return 1;
     }
-    if (!yozora_core_resize(core, 320, 400, 2) || !yozora_core_load(core, argv[3], error, sizeof(error))) {
+    if (!yozora_core_resize_display(core, 1025, 400, 2, 2.5f) || !yozora_core_load(core, argv[3], error, sizeof(error))) {
         std::fprintf(stderr, "cannot load scene: %s\n", error);
         yozora_core_destroy(core);
         return 1;
@@ -43,11 +44,14 @@ int main(int argc, char** argv)
         collect(core, scene);
     }
     unsigned red = 0;
+    bool wrong_scale = false;
+    bool correct_dpr = !std::strcmp(yozora_core_title(core), "dpr=2");
     if (scene && !*yozora_scene_error(scene) && yozora_scene_scroll_y(scene) >= 4000) {
         auto* layers = yozora_scene_layers(scene);
         for (unsigned i = 0; i < yozora_scene_layer_count(scene); ++i) {
             for (unsigned j = 0; j < layers[i].tile_count; ++j) {
                 const auto& tile = layers[i].tiles[j];
+                wrong_scale |= tile.scale != 2.5f;
                 for (unsigned y = 0; y < tile.height; ++y) {
                     for (unsigned x = 0; x < tile.width; ++x) {
                         auto* p = tile.pixels + y * tile.row_bytes + x * 4;
@@ -59,7 +63,9 @@ int main(int argc, char** argv)
     }
     if (!red)
         std::fprintf(stderr, "no red image pixels in the scrolled native scene\n");
+    if (wrong_scale || !correct_dpr)
+        std::fprintf(stderr, "expected 2.5x tiles and 2x device pixel ratio, title was %s\n", yozora_core_title(core));
     yozora_scene_release(scene);
     yozora_core_destroy(core);
-    return red ? 0 : 1;
+    return red && !wrong_scale && correct_dpr ? 0 : 1;
 }

@@ -38,9 +38,9 @@ class Handler(BaseHTTPRequestHandler):
             scripted = self.path == "/script"
             attribute = "data-src" if scripted else "loading=lazy src"
             body = ("<!doctype html><meta name=viewport content='width=device-width'>"
-                    "<style>body{margin:0}img{width:80px;height:100px}</style>"
+                    "<style>body{margin:0;max-width:320px}img{width:80px;height:100px}</style>"
                     + "".join(f"<img {attribute}='/{i}.png'>" for i in range(200))
-                    + ("<script>var o=new IntersectionObserver(function(es){es.forEach(function(e){"
+                    + ("<script>document.title='dpr='+devicePixelRatio;var o=new IntersectionObserver(function(es){es.forEach(function(e){"
                        "if(e.isIntersecting){e.target.src=e.target.dataset.src;o.unobserve(e.target)}"
                        "})},{rootMargin:'400px'});document.querySelectorAll('img').forEach(function(x){o.observe(x)})</script>"
                        if scripted else "")).encode()

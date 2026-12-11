@@ -540,7 +540,7 @@ typedef struct {
 - (float)rasterFactor {
     static float memoryLimit;
     if (memoryLimit < 1.0f) {
-        // Devices with 512 MB enlarge their existing tiles when zoomed.
+        // 512 mb devices have room for the screen scale but not twice as many pixels per side
         yozora_device device;
         yozora_device_info(&device);
         memoryLimit = device.memory_mb >= 900 ? 2.0f : 1.0f;
@@ -553,12 +553,12 @@ typedef struct {
     if (!self.window)
         return;
     CGFloat scale = self.window.screen.scale;
+    _sceneView.contentScaleFactor = scale;
     if (self.contentScaleFactor != scale) {
         self.contentScaleFactor = scale;
         _appliedRasterFactor = 0;
         [self notifyRasterFactor];
     }
-    _sceneView.contentScaleFactor = scale;
 }
 
 - (void)notifyRasterFactor {
@@ -713,6 +713,7 @@ typedef struct {
     if (gesture.state == UIGestureRecognizerStateBegan) {
         [self stopFling];
         _selectionAnchor = point;
+        _tapTime = CACurrentMediaTime();
         _selectionMenuWanted = NO;
         [[UIMenuController sharedMenuController] setMenuVisible:NO animated:NO];
         // a link or an image under the finger opens its own sheet, other text is selected by the core
@@ -721,6 +722,7 @@ typedef struct {
         // the finger keeps going: the selection runs from the word it started on to the word under it
         yozora_core_select_range(_core, (int)lroundf(_selectionAnchor.x), (int)lroundf(_selectionAnchor.y), (int)lroundf(point.x), (int)lroundf(point.y));
     } else if (gesture.state == UIGestureRecognizerStateEnded) {
+        _tapTime = CACurrentMediaTime();
         _selectionMenuWanted = YES;
         // a finger held on a checkbox or a button is a slow tap: nothing was selected, so the release clicks it, as Safari does
         yozora_core_long_press_release(_core, (int)lroundf(_selectionAnchor.x), (int)lroundf(_selectionAnchor.y));
@@ -850,7 +852,7 @@ typedef struct {
     _endHandle.hidden = NO;
     if (_selectionMenuWanted && !_panning && ![self flinging]) {
         _selectionMenuWanted = NO;
-        // Keep the keyboard attached when an editing field already owns it.
+        // taking first responder from the page would close the editing keyboard
         if (![self isFirstResponder])
             [_menuTarget becomeFirstResponder];
         CGFloat top = MIN(startPoint.y, endPoint.y);

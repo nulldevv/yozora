@@ -1124,7 +1124,7 @@ static std::atomic<int> economy_raster { 0 };
 
 static void core_resize(yozora_core& core, unsigned width, unsigned height, float device_scale, float scale)
 {
-    if (core.width == width && core.height == height && core.device_scale == device_scale && core.scale == scale)
+    if (core.width == width && core.height == height && core.page->deviceScaleFactor() == device_scale && core.scale == scale)
         return;
     // a keyboard or bar that only takes height leaves the tiles valid, they are keyed by layer, place, scale
     // and version and none moved. dropping them left a heavy page white until it laid out and painted again.
@@ -1135,7 +1135,6 @@ static void core_resize(yozora_core& core, unsigned width, unsigned height, floa
     core.scale = scale;
     core.width = width;
     core.height = height;
-    core.device_scale = device_scale;
     core.page->setDeviceScaleFactor(device_scale);
     RefPtr frame = core.page->localMainFrame();
     if (RefPtr view = frame ? frame->view() : nullptr) {
@@ -1901,9 +1900,15 @@ static bool select_between(yozora_core& core, int from_x, int from_document_y, i
         return false;
     VisibleSelection selection(from, to);
     selection.expandUsingGranularity(TextGranularity::WordGranularity);
-    if (!selection.isRange())
+    if (!selection.isRange() || selection.isInPasswordField())
         return false;
-    frame->selection().setSelection(selection, FrameSelection::defaultSetSelectionOptions(UserTriggered::Yes));
+    if (control && (text_control_at(selection.start().anchorNode()) != control
+        || text_control_at(selection.end().anchorNode()) != control))
+        return false;
+    auto options = FrameSelection::defaultSetSelectionOptions(UserTriggered::Yes);
+    if (control)
+        options.add(FrameSelection::SetSelectionOption::FireSelectEvent);
+    frame->selection().setSelection(selection, options);
     core.rendering = true;
     return true;
 }
@@ -1961,14 +1966,12 @@ extern "C" void yozora_core_long_press(yozora_core* core, int x, int y)
         core->press_on_target = link || image || media;
         core->press_passes_through = false;
         if (!core->press_on_target) {
-            // a finger held on words selects the word. on anything else (a challenge checkbox, a button, a
-            // block, a frame) it was a slow tap and the release clicks: a position lookup would pick the
-            // nearest text and select it, which Safari does not do
+            // blank areas and controls stay slow taps unless the hit is in editable text
             RefPtr node = hit.innerNode();
-            bool onText = node && node->isTextNode();
+            bool onText = node && (node->isTextNode() || node->hasEditableStyle());
             auto field = text_control_at(node.get());
             if (field) {
-                field->focus();
+                field->focus(FocusOptions { .preventScroll = true });
                 core->press_passes_through = !select_between(*core, x, document_y, x, document_y);
                 return;
             }

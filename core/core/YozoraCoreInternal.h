@@ -99,7 +99,6 @@ struct yozora_core {
     bool visit_ready { false };
     yozora_record visit { };
     float scale { 1 };
-    float device_scale { 1 };
     unsigned width { 0 };
     unsigned height { 0 };
     // the next frame must repaint the whole view

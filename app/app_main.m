@@ -33,7 +33,7 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
     [text release];
 }
 
-// Keep UIKit's rotation owner across the transition from the splash to the browser.
+// replacing the root at launch can reset an ipad in landscape to portrait
 @interface YZRootController : UIViewController
 @end
 
@@ -41,15 +41,22 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
     return YZRootOrientation();
 }
-- (NSUInteger)supportedInterfaceOrientations {
+- (__typeof__([(UIViewController *)nil supportedInterfaceOrientations]))supportedInterfaceOrientations {
     NSUInteger mask = (1U << UIInterfaceOrientationPortrait) |
         (1U << UIInterfaceOrientationLandscapeLeft) | (1U << UIInterfaceOrientationLandscapeRight);
     if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
         mask |= 1U << UIInterfaceOrientationPortraitUpsideDown;
-    return mask;
+    return (__typeof__([(UIViewController *)nil supportedInterfaceOrientations]))mask;
 }
 - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
-    return (self.supportedInterfaceOrientations & (1U << orientation)) != 0;
+    return orientation != UIInterfaceOrientationPortraitUpsideDown ||
+        UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad;
+}
+- (UIViewController *)childViewControllerForStatusBarHidden {
+    return [self.childViewControllers lastObject];
+}
+- (UIViewController *)childViewControllerForStatusBarStyle {
+    return [self.childViewControllers lastObject];
 }
 @end
 
@@ -110,17 +117,25 @@ static void YZWriteClipboard(const char *bytes, size_t length) {
     [root addChildViewController:_browser];
     _browser.view.frame = root.view.bounds;
     _browser.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [_browser beginAppearanceTransition:YES animated:NO];
+    [_splash beginAppearanceTransition:NO animated:NO];
     [root.view insertSubview:_browser.view belowSubview:_splash.view];
     [_browser didMoveToParentViewController:root];
+    [_splash endAppearanceTransition];
+    [_browser endAppearanceTransition];
+    SEL statusUpdate = NSSelectorFromString(@"setNeedsStatusBarAppearanceUpdate");
+    if ([root respondsToSelector:statusUpdate])
+        [root performSelector:statusUpdate];
     [_browser.view layoutIfNeeded];
     // the strip behind the status bar takes the toolbar color
     self.window.backgroundColor = [YZTheme toolbarColor];
     YZSplashController *splash = _splash;
     _splash = nil;
     [splash willMoveToParentViewController:nil];
-    [splash.view removeFromSuperview];
-    [splash removeFromParentViewController];
-    [splash fadeOutOverWindow:self.window completion:^{ [splash release]; }];
+    [splash fadeOutWithCompletion:^{
+        [splash removeFromParentViewController];
+        [splash release];
+    }];
     // the launch got past JavaScriptCore and the first page core
     [YZSettings endJitStart];
     [_browser offerJit];

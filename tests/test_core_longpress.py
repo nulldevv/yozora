@@ -21,7 +21,15 @@ PAGE = """<!doctype html><meta charset=utf-8><body style='margin:0'>
     onselect="document.title='input=' + value.slice(selectionStart, selectionEnd)">
 <textarea id=area style="position:absolute;left:20px;top:344px;width:170px;height:25px;font:16px monospace"
     onselect="document.title='textarea=' + value.slice(selectionStart, selectionEnd)">bravo charlie</textarea>
-<script>window.n = 0; document.title = 'clicks=0 sel=';</script>"""
+<div id=editable contenteditable style="position:absolute;left:20px;top:377px;width:170px;font:16px monospace">delta echo</div>
+<input type=password value="private word" style="position:absolute;left:20px;top:405px;width:170px;font:16px monospace"
+    onselect="document.title='password selected'">
+<script>document.addEventListener('selectionchange', () => {
+    const selection = getSelection();
+    if (selection.anchorNode?.parentElement?.id === 'editable' && !selection.isCollapsed)
+        document.title = 'editable=' + selection;
+});
+window.n = 0; document.title = 'clicks=0 sel=';</script>"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -48,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def hold(binary, url, directory, actions):
-    result = subprocess.run([binary, str(ROOT / "app/fonts"), str(ROOT / "app/ca-bundle.crt"), url, str(Path(directory) / "hold.png"), "320", "372"],
+    result = subprocess.run([binary, str(ROOT / "app/fonts"), str(ROOT / "app/ca-bundle.crt"), url, str(Path(directory) / "hold.png"), "320", "440"],
                             capture_output=True, text=True, timeout=120, env=dict(os.environ, YOZORA_RENDER_SCALE="2", YOZORA_RENDER_ACTIONS=actions))
     assert result.returncode == 0, result
     title = re.search(r"yozora-render: title (.*)", result.stderr)
@@ -69,7 +77,7 @@ def main():
         title, _ = hold(binary, base, directory, "hold:60,115;wait:400")
         assert title == "clicks=0 sel=", title
         title, log = hold(binary, base, directory, "hold:60,115;tap:40,40;wait:400")
-        assert title.startswith("clicks=1 sel=") and "words" in title or "some" in title or "to" in title, title
+        assert title.startswith("clicks=1 sel=") and title.removeprefix("clicks=1 sel=") in {"some", "words"}, title
         # held on a link: its sheet opens and the page does not navigate
         title, log = hold(binary, base, directory, "hold:30,212;wait:400")
         assert title == "clicks=0 sel=", title
@@ -81,6 +89,10 @@ def main():
         assert title == "input=alpha", title
         title, _ = hold(binary, base, directory, "hold:34,355;wait:400")
         assert title == "textarea=bravo", title
+        title, _ = hold(binary, base, directory, "hold:34,384;wait:400")
+        assert title == "editable=delta", title
+        title, _ = hold(binary, base, directory, "hold:34,414;wait:400")
+        assert title == "clicks=0 sel=", title
         # an ordinary tap is still one click
         title, _ = hold(binary, base, directory, "tap:40,40;wait:400")
         assert title == "clicks=1 sel=", title
