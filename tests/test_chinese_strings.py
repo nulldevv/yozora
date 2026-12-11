@@ -1,3 +1,4 @@
+import plistlib
 import re
 from pathlib import Path
 import tomllib
@@ -22,6 +23,10 @@ placeholder = re.compile(r'%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:ll|l|z)?[@diufsg]'
 for key, value in chinese.items():
     assert value, f"empty translation: {key}"
     assert placeholder.findall(key) == placeholder.findall(value), f"format mismatch: {key} -> {value}"
+
+info = plistlib.loads((ROOT / "app/Info.plist").read_bytes())
+assert info["CFBundleDevelopmentRegion"] == "ru"
+assert set(info["CFBundleLocalizations"]) == {"en", "ru", "ja", "zh-Hans"}
 
 for ipa in tomllib.loads((ROOT / "meow.toml").read_text())["ipa"].values():
     files = {(item["from"], item["to"]) for item in ipa.get("file", [])}
