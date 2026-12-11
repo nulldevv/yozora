@@ -6,7 +6,7 @@ libcurl 8.23.0 over openssl 3.5.8, nghttp2 for http/2, brotli for `br`, libpsl f
 
 ## ios system proxy
 
-The HTTP proxy configured for the active network is used for pages, downloads, WebSockets, streams and translation. CFNetwork selects the proxy or direct route for each address. Automatic proxy configuration scripts and proxy authentication are outside this support.
+the curl clients use the manual ios http proxy for pages, downloads, websockets, streams and translation. cfnetwork selects the proxy or direct route for each address. pac scripts and proxy authentication are unsupported.
 
 ## trust
 

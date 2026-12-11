@@ -1,6 +1,7 @@
 #ifndef YOZORA_SYSTEM_PROXY_H
 #define YOZORA_SYSTEM_PROXY_H
 
+#include <CoreFoundation/CFNumber.h>
 #include <CFNetwork/CFProxySupport.h>
 #include <curl/curl.h>
 #include <stdio.h>

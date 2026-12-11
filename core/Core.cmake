@@ -52,6 +52,10 @@ function(yozora_add_core)
         "${yozora_root}/core/yozora_keys.c"
         "${yozora_root}/core/yozora_motion.c"
         "${yozora_root}/core/yozora_zoom.c" "${yozora_root}/core/yozora_debug.c" "${yozora_root}/core/yozora_translate.c" "${yozora_root}/core/yozora_transfer.c" "${yozora_root}/core/yozora_color.c" "${yozora_root}/core/yozora_render_plan.c" "${yozora_root}/core/yozora_signin.c")
+    if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        target_include_directories(YozoraCore PRIVATE "${yozora_root}/core/darwin")
+        target_compile_definitions(YozoraCore PRIVATE $<$<COMPILE_LANGUAGE:C>:YOZORA_DARWIN=1>)
+    endif ()
     if (CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
         target_sources(YozoraCore PRIVATE "${yozora_root}/core/core/YozoraMetal.mm")
         target_include_directories(YozoraCore PRIVATE "${CMAKE_SOURCE_DIR}/Source/ThirdParty/skia")

@@ -25,7 +25,7 @@ static const unsigned long long YZUpdateLimit = 400ull * 1024 * 1024;
 }
 @end
 
-static void YZFetchThroughStreamProxy(NSString *address, NSUInteger limit, void (^done)(NSData *data, NSInteger status)) {
+static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *data, NSInteger status)) {
     unsigned stream = 0, generation = 0;
     NSURL *url = [[YZStreamProxy shared] proxiedURLForAddress:address stream:&stream generation:&generation];
     if (!url) {
@@ -44,27 +44,21 @@ static void YZFetchThroughStreamProxy(NSString *address, NSUInteger limit, void 
     }];
 }
 
-// A real CFNetwork connection lets iOS request Wireless Data permission.
-static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *, NSInteger)) {
-    // China-region Wireless Data permission is on newer releases; keep the legacy TLS path on earlier systems.
-    if ([[[UIDevice currentDevice] systemVersion] integerValue] < 10) {
-        YZFetchThroughStreamProxy(address, limit, done);
+// ios wireless data permission can require a system network request before curl can connect
+static void YZProbeWirelessData(void) {
+    if ([[[UIDevice currentDevice] systemVersion] integerValue] < 10)
         return;
-    }
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:address]
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:YZReleaseApiAddress]
         cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+    [request setHTTPMethod:@"HEAD"];
     [request setHTTPShouldHandleCookies:NO];
-    [NSURLConnection sendAsynchronousRequest:request queue:[NSOperationQueue mainQueue] completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
-        // Older iOS trust stores and TLS stacks can fail on GitHub; the browser has its own TLS implementation.
-        NSInteger code = [error code];
-        if ([[error domain] isEqualToString:NSURLErrorDomain] &&
-            (code == NSURLErrorSecureConnectionFailed || code == NSURLErrorServerCertificateUntrusted || code == NSURLErrorServerCertificateHasUnknownRoot)) {
-            YZFetchThroughStreamProxy(address, limit, done);
-            return;
-        }
-        NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)response statusCode] : 0;
-        done(error || [data length] > limit ? nil : data, status);
-    }];
+    [NSURLConnection sendAsynchronousRequest:request queue:[NSOperationQueue mainQueue]
+        completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
+            (void)response;
+            (void)data;
+            if (error)
+                NSLog(@"yozora: wireless data probe failed (%@ %ld)", [error domain], (long)[error code]);
+        }];
 }
 
 static YZRelease *YZReleaseFromRaw(const yozora_release *raw) {
@@ -122,6 +116,11 @@ static BOOL YZChecking;
 + (NSTimeInterval)lastCheck { return [[NSUserDefaults standardUserDefaults] doubleForKey:@"yozora.update.checked"]; }
 
 + (void)check:(void (^)(YZRelease *, BOOL))completion {
+    static BOOL probedWirelessData;
+    if (!probedWirelessData) {
+        probedWirelessData = YES;
+        YZProbeWirelessData();
+    }
     void (^done)(YZRelease *, BOOL) = [completion copy];
     YZChecking = YES;
     [[NSNotificationCenter defaultCenter] postNotificationName:YZUpdaterChangedNotification object:nil];
