@@ -1843,7 +1843,8 @@ static const CGFloat YZTabStripHeight = 44;
         _pageView.center = pageCenter;
     }
     if (_core && page.size.width >= 1 && page.size.height >= 1) {
-        if (!yozora_core_resize(_core, (unsigned)page.size.width, (unsigned)page.size.height, (float)[[UIScreen mainScreen] scale] * _pageView.rasterFactor))
+        float scale = _pageView.contentScaleFactor;
+        if (!yozora_core_resize_display(_core, (unsigned)page.size.width, (unsigned)page.size.height, scale, scale * _pageView.rasterFactor))
             [self showError:YZT(@"Не удалось выделить память для страницы")];
         if (_pageEditing)
             yozora_core_reveal_input(_core);
@@ -2465,7 +2466,8 @@ static const CGFloat YZTabStripHeight = 44;
     CGSize size = view.bounds.size;
     if (!_core || size.width < 1 || size.height < 1)
         return;
-    if (!yozora_core_resize(_core, (unsigned)size.width, (unsigned)size.height, (float)[[UIScreen mainScreen] scale] * view.rasterFactor))
+    float scale = view.contentScaleFactor;
+    if (!yozora_core_resize_display(_core, (unsigned)size.width, (unsigned)size.height, scale, scale * view.rasterFactor))
         [self showError:YZT(@"Не удалось выделить память для страницы")];
 }
 

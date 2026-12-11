@@ -107,7 +107,11 @@ static inline void YZSetAddressText(UITextField *field, NSString *head, NSString
 static inline UIInterfaceOrientation YZRootOrientation(void) {
     UIDeviceOrientation held = [[UIDevice currentDevice] orientation];
     BOOL pad = UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad;
-    if (UIDeviceOrientationIsLandscape(held) || held == UIDeviceOrientationPortrait || (pad && held == UIDeviceOrientationPortraitUpsideDown))
+    if (held == UIDeviceOrientationLandscapeLeft)
+        return UIInterfaceOrientationLandscapeRight;
+    if (held == UIDeviceOrientationLandscapeRight)
+        return UIInterfaceOrientationLandscapeLeft;
+    if (held == UIDeviceOrientationPortrait || (pad && held == UIDeviceOrientationPortraitUpsideDown))
         return (UIInterfaceOrientation)held;
     return [[UIApplication sharedApplication] statusBarOrientation];
 }

@@ -14,6 +14,9 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#if defined(YOZORA_DARWIN)
+#include "yozora_system_proxy.h"
+#endif
 
 using namespace WebCore;
 
@@ -125,6 +128,9 @@ extern "C" int yozora_http_post(const char* url, const char* content_type, const
     headers = curl_slist_append(headers, type.c_str());
     headers = curl_slist_append(headers, "Accept: */*");
     curl_easy_setopt(handle, CURLOPT_URL, url);
+#if defined(YOZORA_DARWIN)
+    yozora_apply_system_proxy(handle, url);
+#endif
     curl_easy_setopt(handle, CURLOPT_POST, 1L);
     curl_easy_setopt(handle, CURLOPT_POSTFIELDS, body);
     curl_easy_setopt(handle, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(length));

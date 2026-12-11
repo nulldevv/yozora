@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import "YZBrowserController.h"
 #import "YZCrash.h"
+#import "YZCompat.h"
 #import "YZLog.h"
 #import <QuartzCore/QuartzCore.h>
 #import "YZAppIcon.h"
@@ -21,6 +22,36 @@
 
 // the core thread reports a download that ended or paused, the delegate hears of it on the main thread
 static void YZDownloadObserver(unsigned identifier, int state, void *context);
+
+static void YZWriteClipboard(const char *bytes, size_t length) {
+    NSString *text = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
+    if (!text)
+        return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [UIPasteboard generalPasteboard].string = text;
+    });
+    [text release];
+}
+
+// Keep UIKit's rotation owner across the transition from the splash to the browser.
+@interface YZRootController : UIViewController
+@end
+
+@implementation YZRootController
+- (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
+    return YZRootOrientation();
+}
+- (NSUInteger)supportedInterfaceOrientations {
+    NSUInteger mask = (1U << UIInterfaceOrientationPortrait) |
+        (1U << UIInterfaceOrientationLandscapeLeft) | (1U << UIInterfaceOrientationLandscapeRight);
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+        mask |= 1U << UIInterfaceOrientationPortraitUpsideDown;
+    return mask;
+}
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    return (self.supportedInterfaceOrientations & (1U << orientation)) != 0;
+}
+@end
 
 @interface YZAppDelegate : UIResponder <UIApplicationDelegate> {
     UIWindow *_window;
@@ -47,12 +78,19 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context);
     _backgroundTask = UIBackgroundTaskInvalid;
     _pausedForBackground = [[NSMutableSet alloc] init];
     yozora_downloads_set_observer(YZDownloadObserver, self);
+    yozora_set_clipboard_writer(YZWriteClipboard);
     [application setStatusBarStyle:[YZTheme statusBarStyle]];
     self.window = [[[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]] autorelease];
     self.window.backgroundColor = [YZSplashController launchColor];
     // the browser takes a moment to make, so the splash is drawn first and the browser is made on the next turn of the run loop
     _splash = [[YZSplashController alloc] init];
-    self.window.rootViewController = _splash;
+    UIViewController *root = [[[YZRootController alloc] init] autorelease];
+    [root addChildViewController:_splash];
+    _splash.view.frame = root.view.bounds;
+    _splash.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [root.view addSubview:_splash.view];
+    [_splash didMoveToParentViewController:root];
+    self.window.rootViewController = root;
     [self.window makeKeyAndVisible];
     // making the browser blocks this thread for a second and what the screen was not given by then is not
     // drawn before it ends, so the splash is laid out, started and sent first (the animation runs in the
@@ -68,13 +106,20 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context);
 
 - (void)startBrowser {
     _browser = [[YZBrowserController alloc] init];
-    // the view is loaded here, where the core and the tabs are made, so the splash is still on screen while it happens
-    [_browser view];
+    UIViewController *root = self.window.rootViewController;
+    [root addChildViewController:_browser];
+    _browser.view.frame = root.view.bounds;
+    _browser.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [root.view insertSubview:_browser.view belowSubview:_splash.view];
+    [_browser didMoveToParentViewController:root];
+    [_browser.view layoutIfNeeded];
     // the strip behind the status bar takes the toolbar color
     self.window.backgroundColor = [YZTheme toolbarColor];
-    self.window.rootViewController = _browser;
     YZSplashController *splash = _splash;
     _splash = nil;
+    [splash willMoveToParentViewController:nil];
+    [splash.view removeFromSuperview];
+    [splash removeFromParentViewController];
     [splash fadeOutOverWindow:self.window completion:^{ [splash release]; }];
     // the launch got past JavaScriptCore and the first page core
     [YZSettings endJitStart];

@@ -25,7 +25,7 @@ static const unsigned long long YZUpdateLimit = 400ull * 1024 * 1024;
 }
 @end
 
-static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *data, NSInteger status)) {
+static void YZFetchThroughStreamProxy(NSString *address, NSUInteger limit, void (^done)(NSData *data, NSInteger status)) {
     unsigned stream = 0, generation = 0;
     NSURL *url = [[YZStreamProxy shared] proxiedURLForAddress:address stream:&stream generation:&generation];
     if (!url) {
@@ -41,6 +41,29 @@ static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *da
             data = nil;
         finish(data, status);
         [finish release];
+    }];
+}
+
+// A real CFNetwork connection lets iOS request Wireless Data permission.
+static void YZFetch(NSString *address, NSUInteger limit, void (^done)(NSData *, NSInteger)) {
+    // China-region Wireless Data permission is on newer releases; keep the legacy TLS path on earlier systems.
+    if ([[[UIDevice currentDevice] systemVersion] integerValue] < 10) {
+        YZFetchThroughStreamProxy(address, limit, done);
+        return;
+    }
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:address]
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+    [request setHTTPShouldHandleCookies:NO];
+    [NSURLConnection sendAsynchronousRequest:request queue:[NSOperationQueue mainQueue] completionHandler:^(NSURLResponse *response, NSData *data, NSError *error) {
+        // Older iOS trust stores and TLS stacks can fail on GitHub; the browser has its own TLS implementation.
+        NSInteger code = [error code];
+        if ([[error domain] isEqualToString:NSURLErrorDomain] &&
+            (code == NSURLErrorSecureConnectionFailed || code == NSURLErrorServerCertificateUntrusted || code == NSURLErrorServerCertificateHasUnknownRoot)) {
+            YZFetchThroughStreamProxy(address, limit, done);
+            return;
+        }
+        NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)response statusCode] : 0;
+        done(error || [data length] > limit ? nil : data, status);
     }];
 }
 

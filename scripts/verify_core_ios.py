@@ -32,6 +32,7 @@ def inspect(otool, path, nm=None):
         paths = [path for path in paths if path != opengles]
         allowed = {"/usr/lib/libSystem.B.dylib", "/usr/lib/libobjc.A.dylib",
                    "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+                   "/System/Library/Frameworks/CFNetwork.framework/CFNetwork",
                    "/System/Library/Frameworks/Foundation.framework/Foundation"}
         if set(paths) - allowed or "/usr/lib/libSystem.B.dylib" not in paths:
             raise RuntimeError(f"{arch}: unexpected dependencies {paths}")

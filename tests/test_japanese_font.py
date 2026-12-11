@@ -47,3 +47,11 @@ for character in "あ日呟熙":
     assert has_character(ord(character)), f"Japanese fallback lacks U+{ord(character):04X}"
 assert not has_character(0x10ffff)
 print("Japanese fallback: kana and both JIS kanji levels are present")
+
+data = (root / "app/fonts/NotoSansCJK-SC.otf").read_bytes()
+tables = {data[pos:pos + 4]: u32(pos + 8) for pos in range(12, 12 + u16(4) * 16, 16)}
+cmap = tables[b"cmap"]
+subtables = [cmap + u32(cmap + 4 + i * 8 + 4) for i in range(u16(cmap + 2))]
+for character in "中浏齄":
+    assert has_character(ord(character)), f"Simplified Chinese fallback lacks U+{ord(character):04X}"
+print("Simplified Chinese fallback: both GB2312 hanzi levels are present")

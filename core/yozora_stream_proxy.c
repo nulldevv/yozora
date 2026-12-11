@@ -23,6 +23,9 @@
 
 #include "yozora_hls.h"
 #include "yozora_playlist.h"
+#if defined(YOZORA_DARWIN)
+#include "yozora_system_proxy.h"
+#endif
 
 #define MAX_REDIRECTS 5
 #define TOKEN_BYTES 16
@@ -823,6 +826,9 @@ static CURLcode fetch_once(transfer *t, CURL *easy, const yozora_proxy_request *
     t->buffer = NULL;
     curl_easy_reset(easy);
     curl_easy_setopt(easy, CURLOPT_URL, url);
+#if defined(YOZORA_DARWIN)
+    yozora_apply_system_proxy(easy, url);
+#endif
     curl_easy_setopt(easy, CURLOPT_PROTOCOLS_STR, "http,https");
     curl_easy_setopt(easy, CURLOPT_FOLLOWLOCATION, 0L);
     curl_easy_setopt(easy, CURLOPT_CAINFO, ca);

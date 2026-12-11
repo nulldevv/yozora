@@ -17,6 +17,10 @@ PAGE = """<!doctype html><meta charset=utf-8><body style='margin:0'>
 <p id=text style='position:absolute;left:20px;top:100px;margin:0;font-size:24px'>some words to select</p>
 <a id=link href='/next' style='position:absolute;left:20px;top:200px;font-size:24px'>a link to hold</a>
 <img id=pic src='/pic.png' style='position:absolute;left:20px;top:260px;width:60px;height:60px'>
+<input id=field value="alpha beta" style="position:absolute;left:20px;top:317px;width:170px;font:16px monospace"
+    onselect="document.title='input=' + value.slice(selectionStart, selectionEnd)">
+<textarea id=area style="position:absolute;left:20px;top:344px;width:170px;height:25px;font:16px monospace"
+    onselect="document.title='textarea=' + value.slice(selectionStart, selectionEnd)">bravo charlie</textarea>
 <script>window.n = 0; document.title = 'clicks=0 sel=';</script>"""
 
 
@@ -73,6 +77,10 @@ def main():
         # held on an image: its sheet reports the image address, which the download action of the sheet takes
         title, log = hold(binary, base, directory, "hold:40,290;wait:400")
         assert "image " + base + "pic.png" in log, log
+        title, _ = hold(binary, base, directory, "hold:34,328;wait:400")
+        assert title == "input=alpha", title
+        title, _ = hold(binary, base, directory, "hold:34,355;wait:400")
+        assert title == "textarea=bravo", title
         # an ordinary tap is still one click
         title, _ = hold(binary, base, directory, "tap:40,40;wait:400")
         assert title == "clicks=1 sel=", title

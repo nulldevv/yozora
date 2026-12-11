@@ -117,6 +117,8 @@ static void test_kill_ring()
     assert(first.yank() == "recovered"_s);
 }
 
+extern "C" void yozora_set_clipboard_writer(void (*writer)(const char*, size_t));
+
 static void test_clipboard()
 {
     assert(DeprecatedGlobalSettings::customPasteboardDataEnabled());
@@ -125,7 +127,10 @@ static void test_clipboard()
     first->clear();
     auto revision = first->changeCount();
     assert(!first->hasData() && first->allPasteboardItemInfo()->isEmpty());
+    static std::string written;
+    yozora_set_clipboard_writer([](const char* text, size_t size) { written.assign(text, size); });
     first->writePlainText("plain"_s, Pasteboard::CanSmartReplace);
+    assert(written == "plain");
     assert(second->hasData() && second->canSmartReplace() && second->changeCount() > revision);
     PasteboardPlainText result;
     second->read(result);
@@ -143,6 +148,8 @@ static void test_clipboard()
     custom.writeString(textPlainContentTypeAtom(), "public"_s);
     custom.writeStringInCustomData("application/x-test"_s, "private"_s);
     second->writeCustomData({ custom });
+    assert(written == "public");
+    yozora_set_clipboard_writer(nullptr);
     assert(first->readOrigin() == "https://first.test"_s);
     assert(first->typesSafeForBindings("https://first.test"_s).contains("application/x-test"_s));
     assert(!first->typesSafeForBindings("https://second.test"_s).contains("application/x-test"_s));

@@ -538,15 +538,27 @@ typedef struct {
 }
 
 - (float)rasterFactor {
-    static float limit;
-    if (limit < 1.0f) {
-        // a phone with 512 MB has no room for tiles at twice the pixels, it enlarges the tiles it has. the core takes a scale of 4 at most
+    static float memoryLimit;
+    if (memoryLimit < 1.0f) {
+        // Devices with 512 MB enlarge their existing tiles when zoomed.
         yozora_device device;
         yozora_device_info(&device);
-        float screen = (float)[[UIScreen mainScreen] scale];
-        limit = MAX(1.0f, MIN(device.memory_mb >= 900 ? 2.0f : 1.0f, 4.0f / screen));
+        memoryLimit = device.memory_mb >= 900 ? 2.0f : 1.0f;
     }
-    return yozora_view_zoom_raster_factor(_zoom.scale, limit);
+    return yozora_view_zoom_raster_factor(_zoom.scale, MIN(memoryLimit, 4.0f / self.contentScaleFactor));
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window)
+        return;
+    CGFloat scale = self.window.screen.scale;
+    if (self.contentScaleFactor != scale) {
+        self.contentScaleFactor = scale;
+        _appliedRasterFactor = 0;
+        [self notifyRasterFactor];
+    }
+    _sceneView.contentScaleFactor = scale;
 }
 
 - (void)notifyRasterFactor {
@@ -766,6 +778,16 @@ typedef struct {
         yozora_core_select_clear(_core);
 }
 
+- (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
+    if (action == @selector(copy:) || action == @selector(selectAll:) || action == @selector(shareSelection:))
+        return _selectionActive;
+    return [super canPerformAction:action withSender:sender];
+}
+
+- (void)copy:(id)sender { (void)sender; [self copySelection]; }
+- (void)selectAll:(id)sender { (void)sender; [self selectEverything]; }
+- (void)shareSelection:(id)sender { (void)sender; [self shareSelection]; }
+
 - (void)copySelection {
     if (_selectionText[0])
         [UIPasteboard generalPasteboard].string = [NSString stringWithUTF8String:_selectionText];
@@ -828,8 +850,9 @@ typedef struct {
     _endHandle.hidden = NO;
     if (_selectionMenuWanted && !_panning && ![self flinging]) {
         _selectionMenuWanted = NO;
-        // the menu belongs to a view that is no keyboard responder; it sits above the first line of the selection
-        [_menuTarget becomeFirstResponder];
+        // Keep the keyboard attached when an editing field already owns it.
+        if (![self isFirstResponder])
+            [_menuTarget becomeFirstResponder];
         CGFloat top = MIN(startPoint.y, endPoint.y);
         CGRect target = CGRectMake(MIN(startPoint.x, endPoint.x), top, MAX(40, ABS(endPoint.x - startPoint.x)), 20);
         UIMenuController *menu = [UIMenuController sharedMenuController];

@@ -7,10 +7,19 @@
 #include "MIMETypeRegistry.h"
 #include "StaticPasteboard.h"
 #include <algorithm>
+#include <atomic>
+#include <wtf/text/CString.h>
 #include <limits>
 #include <wtf/MainThread.h>
 #include <wtf/NeverDestroyed.h>
 #include <wtf/StdLibExtras.h>
+
+static std::atomic<void (*)(const char*, size_t)> clipboard_writer { nullptr };
+
+extern "C" void yozora_set_clipboard_writer(void (*writer)(const char*, size_t))
+{
+    clipboard_writer.store(writer);
+}
 
 namespace WebCore {
 
@@ -23,7 +32,7 @@ struct YozoraClipboardData {
 static YozoraClipboardData& clipboard()
 {
     RELEASE_ASSERT(isMainThread());
-    // the headless port owns one process-local clipboard, there is no system clipboard access
+    // reads stay on the WebCore clipboard and retain its origin checks
     static NeverDestroyed<YozoraClipboardData> data;
     return data;
 }
@@ -85,6 +94,17 @@ static void commit(Vector<PasteboardCustomData>&& items, bool smart_replace = fa
     // revisions never wrap to a previously issued value
     RELEASE_ASSERT(data.revision < std::numeric_limits<int64_t>::max());
     ++data.revision;
+    if (auto writer = clipboard_writer.load()) {
+        for (auto& item : data.items) {
+            auto plainText = item.readString(textPlainContentTypeAtom());
+            if (!plainText.isNull()) {
+                auto bytes = plainText.utf8();
+                if (bytes.data())
+                    writer(bytes.data(), bytes.length());
+                break;
+            }
+        }
+    }
 }
 
 static void commit(PasteboardCustomData&& item, bool smart_replace = false)

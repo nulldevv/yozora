@@ -15,6 +15,8 @@ extern "C" {
    from one interface thread. calls that change the page return at once and the result shows in state, status
    and picture a moment later, pictures come from yozora_core_tick, which never waits */
 typedef struct yozora_core yozora_core;
+/* called on the core thread with plain text valid for the duration of the call */
+void yozora_set_clipboard_writer(void (*writer)(const char *bytes, size_t length));
 typedef enum { YOZORA_LOAD_IDLE, YOZORA_LOAD_LOADING, YOZORA_LOAD_COMPLETE, YOZORA_LOAD_FAILED } yozora_load_state;
 typedef enum { YOZORA_PAGE_ERROR_OTHER, YOZORA_PAGE_ERROR_DNS, YOZORA_PAGE_ERROR_CONNECTION, YOZORA_PAGE_ERROR_TIMEOUT, YOZORA_PAGE_ERROR_TLS, YOZORA_PAGE_ERROR_INTERRUPTED } yozora_page_error;
 yozora_page_error yozora_core_page_error(yozora_core *core);
@@ -133,6 +135,8 @@ void yozora_core_stop(yozora_core *core);
 /* size in points, the surface holds width * scale pixels, lowered if a side would pass 2048. a surface that
    cannot be allocated ends in the failed state with a message */
 int yozora_core_resize(yozora_core *core, unsigned width, unsigned height, float scale);
+/* tiled rendering uses the display pixel ratio for WebCore and can paint at a higher scale for visual zoom */
+int yozora_core_resize_display(yozora_core *core, unsigned width, unsigned height, float device_scale, float raster_scale);
 /* hands over the held tiles when they changed since the last call, 0 when not. pixels stay valid for two more
    calls. a tile sits at its document_y minus the scroll position asked for last, so the page follows the
    finger while the core still paints ahead */

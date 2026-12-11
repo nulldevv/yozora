@@ -21,6 +21,7 @@ function(yozora_add_ios_page)
     endforeach ()
     list(FILTER yozora_links EXCLUDE REGEX "TARGET_OBJECTS:")
     set_property(TARGET WebCore PROPERTY INTERFACE_LINK_LIBRARIES "${yozora_links}")
+    target_link_libraries(WebCore PUBLIC "-framework CFNetwork")
     set(yozora_test_api "${CMAKE_SOURCE_DIR}/Tools/TestWebKitAPI/Tests/WebCore")
     configure_file("${WEBCORE_DIR}/testing/TestPage.h"
         "${CMAKE_BINARY_DIR}/yozora-test-headers/WebCoreTestSupport/TestPage.h" COPYONLY)

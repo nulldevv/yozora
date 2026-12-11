@@ -121,6 +121,12 @@ static void YZSceneReleasePixels(void *context, const void *data, size_t size) {
             [_nodes setObject:node forKey:key];
         }
         CALayer *layer = node->layer;
+        CGFloat screenScale = self.contentScaleFactor;
+        if (layer.contentsScale != screenScale) {
+            layer.contentsScale = screenScale;
+            node->contents.contentsScale = screenScale;
+            node->children.contentsScale = screenScale;
+        }
         CGPoint anchor = CGPointMake(state->anchor_x, state->anchor_y);
         CGRect bounds = CGRectMake(state->bounds_x, state->bounds_y, state->width, state->height);
         CGPoint position = CGPointMake(state->x + state->anchor_x * state->width, state->y + state->anchor_y * state->height);

@@ -702,6 +702,13 @@
       "after": "a2c88f99e1a6723ec593c68b9c3bbfe0c987538463e5641b82c9c7459794de81"
     }
   ],
+  "webkit-yozora-ios-proxy": [
+    {
+      "path": "Source/WebCore/platform/network/curl/CurlContext.cpp",
+      "before": "7c5d6ce6284ac38e80efe6377861f3c4c9d468cc28ea0f14beee7587eb9882bc",
+      "after": "77ae534c0858187ff13832fabd25f48be700777f1f335b23c746700402ed162b"
+    }
+  ],
   "webkit-yozora-dns": [
     {
       "path": "Source/WebCore/platform/network/curl/CurlRequest.cpp",
